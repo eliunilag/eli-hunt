@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elf HQ · ELiMAS Scavenger Hunt</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E6B45">
+<link rel="icon" href="assets/gallery/stamp.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="hq-page">
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Back to the hunt">
+    <img src="assets/gallery/logo-horizontal.svg" alt="Engineering Ladies Initiative">
+    <span class="brand-badge">Elf HQ</span>
+  </a>
+  <div class="top-actions">
+    <span class="hq-who" id="who" hidden></span>
+    <button class="btn btn-small btn-cream" id="logoutBtn" hidden>Sign out</button>
+  </div>
+</header>
+<div class="lights" id="lights" aria-hidden="true"></div>
+
+<main class="hq-main">
+
+  <p class="hq-banner" id="practiceBanner" hidden>
+    <b>Practice mode.</b> No database is connected yet, so everything here is saved in this browser only
+    and matches the game in this same browser. Once <code>js/config.js</code> has the Supabase details,
+    this page asks excos to sign in and works on the real hunt.
+  </p>
+
+  <!-- ===== sign in (live mode) ===== -->
+  <section class="hq-card hq-login" id="loginCard" hidden>
+    <p class="eyebrow">Excos only</p>
+    <h1 class="display">Elf HQ sign-in</h1>
+    <p class="hq-help">Use the email and password the team lead set up for you in Supabase.</p>
+    <form id="loginForm" autocomplete="on">
+      <label class="hq-label" for="loginEmail">Email</label>
+      <input class="hq-input" id="loginEmail" type="email" autocomplete="username" required>
+      <label class="hq-label" for="loginPass">Password</label>
+      <input class="hq-input" id="loginPass" type="password" autocomplete="current-password" required>
+      <p class="hq-flash" id="loginMsg" role="alert"></p>
+      <button class="btn btn-pine" id="loginBtn" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <!-- ===== dashboard ===== -->
+  <div id="dash" hidden>
+
+    <section class="hq-card hq-top">
+      <div class="hq-top-row">
+        <div>
+          <h1 class="display">Elf HQ</h1>
+          <p class="hq-phase" id="phasePill"><i></i><span id="phaseText">…</span></p>
+        </div>
+        <div class="hq-refresh">
+          <button class="btn btn-small btn-cream" id="refreshBtn">Refresh</button>
+          <small id="updated"></small>
+        </div>
+      </div>
+      <div class="hq-summary hq-stats" id="stats"></div>
+    </section>
+
+    <!-- hunt times -->
+    <section class="hq-card" aria-labelledby="hTimes">
+      <h2 class="hq-sub" id="hTimes">Hunt times</h2>
+      <p class="hq-help">Times are Lagos time. Players can only sign up and play between these two times.
+        For the exco test, set "Opens" to a few minutes from now, then put it back afterwards.</p>
+      <div class="hq-times">
+        <label class="hq-field"><span class="hq-label">Opens</span><input class="hq-input" id="opensAt" type="datetime-local"></label>
+        <label class="hq-field"><span class="hq-label">Closes</span><input class="hq-input" id="closesAt" type="datetime-local"></label>
+      </div>
+      <div class="hq-actions">
+        <button class="btn btn-small btn-pine" id="saveTimes">Save times</button>
+        <button class="btn btn-small btn-danger" id="forceBtn">Close the hunt now</button>
+      </div>
+      <p class="hq-flash" id="timesMsg" role="status"></p>
+    </section>
+
+    <!-- prizes -->
+    <section class="hq-card" aria-labelledby="hPrizes">
+      <h2 class="hq-sub" id="hPrizes">Prizes in the sack</h2>
+      <p class="hq-help">Edit a name or number and it saves by itself. The game picks a prize at random,
+        weighted by how many are left, so prizes with more stock come up more often. A <b>bonus</b> prize
+        (like stickers) gives the winner one more round. Turn a prize <b>off</b> to take it out of the sack
+        without losing its history.</p>
+      <div class="hq-rows" id="prizeRows"></div>
+      <div class="hq-actions"><button class="btn btn-small" id="addPrize">+ Add a prize</button></div>
+      <p class="hq-flash" id="prizeMsg" role="status"></p>
+    </section>
+
+    <!-- follow tasks -->
+    <section class="hq-card" aria-labelledby="hTasks">
+      <h2 class="hq-sub" id="hTasks">Follow tasks</h2>
+      <p class="hq-help">Each ornament a player finds asks them to follow one of these before they keep it.
+        Every player gets them in a different order. Add vendors here too.</p>
+      <div class="hq-rows" id="taskRows"></div>
+      <div class="hq-actions"><button class="btn btn-small" id="addTask">+ Add a follow</button></div>
+      <p class="hq-flash" id="taskMsg" role="status"></p>
+    </section>
+
+    <!-- winners -->
+    <section class="hq-card" aria-labelledby="hWinners">
+      <h2 class="hq-sub" id="hWinners">Winners</h2>
+      <p class="hq-help">When a winner messages you, find their claim code here, check the name matches their card,
+        then tick <b>Delivered</b> once they have their gift. <b>Undo</b> cancels a claim, puts the prize back in the
+        sack and gives the player their round back.</p>
+      <div class="hq-toolbar">
+        <input class="hq-input hq-search" id="search" type="search" placeholder="Search a code or name, e.g. ELM-7K2P" aria-label="Search winners">
+        <label class="hq-check"><input type="checkbox" id="onlyPending"> Not delivered yet</label>
+        <button class="btn btn-small btn-cream" id="csvBtn">Download CSV</button>
+      </div>
+      <ul class="hq-winners" id="winners"></ul>
+    </section>
+
+    <!-- danger zone -->
+    <section class="hq-card hq-danger-card" aria-labelledby="hDanger">
+      <h2 class="hq-sub" id="hDanger">After the hunt</h2>
+      <p class="hq-help"><b>Delete all emails</b> once every gift has gone out. Names, codes and prizes stay so you can still check claims.
+        <b>Reset everything</b> deletes every player and claim and refills the sack. Use it after the exco test, not after the real hunt.</p>
+      <div class="hq-actions">
+        <button class="btn btn-small btn-danger" id="wipeBtn">Delete all emails</button>
+        <button class="btn btn-small btn-danger" id="resetBtn">Reset everything</button>
+      </div>
+      <p class="hq-flash" id="dangerMsg" role="status"></p>
+    </section>
+
+  </div>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/sprite.js"></script>
+<script src="js/common.js"></script>
+<script src="js/db.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
