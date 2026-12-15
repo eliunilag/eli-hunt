@@ -118,7 +118,7 @@ If the Events page still shows sample events like "Workshop night", its calendar
 - **Guests:** https://eli-hunt.eliunilag.com/elimas · Thu 17 Dec, 5pm to 7pm
 - **Elf HQ:** the same `/admin` page and logins. Switch to **Thu · ELiMAS night** at the top.
 
-How it goes: a guest scans the QR code on the gift-table laptop, signs in (name, matric number, email), taps the box and gets a gift straight away. They can **keep it**, or **spin the wheel once**: the box gift goes back in the sack and whatever the wheel lands on is final. A **sticker** in the first round earns exactly one more go. They show their card at the gift table.
+How it goes: a guest scans the QR code on the gift-table laptop, signs in (name, matric number, email), taps the box and gets a gift straight away. They can **keep it**, or **spin the wheel once**: the box gift goes back in the sack and whatever the wheel lands on is final. A **sticker** always earns another go (they keep the sticker too), until they get a real gift. Once the real gifts are all gone, a sticker is final. Each guest still takes home at most one real gift. (Wednesday is different: there a sticker gives exactly one more round.) They show their card at the gift table.
 
 | Piece | What it does |
 |---|---|

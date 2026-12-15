@@ -370,9 +370,11 @@
       do { code = 'ELM-' + Array.from({ length: 4 }, () => CODE_ALPHA[Math.floor(Math.random() * CODE_ALPHA.length)]).join(''); } while (taken.has(code));
       return code;
     }
-    function finish(p, c) {
+    // a sticker earns another go every time, until they get a real gift (or the real gifts run out)
+    const realLeft = db => db.prizes.some(x => x.active && !x.bonus && left(x) > 0);
+    function finish(db, p, c) {
       p.roundsUsed = c.round;
-      if (c.bonus && c.round === 1) p.roundsAllowed = 2; // one bonus round, then it's final
+      p.roundsAllowed = c.bonus && realLeft(db) ? c.round + 1 : c.round;
     }
     const heldOf = (db, p) => db.claims.find(c => c.playerId === p.id && c.round === p.roundsUsed + 1);
 
@@ -385,7 +387,7 @@
         return {
           phase: phaseOf(s), opensAt: s.opensAt, closesAt: s.closesAt, serverNow: Date.now(), blockWed: s.blockWed,
           giftsLeft: active.reduce((n, p) => n + left(p), 0),
-          sack: active.map(p => ({ id: p.id, name: p.name, icon: p.icon, left: left(p) }))
+          sack: active.map(p => ({ id: p.id, name: p.name, icon: p.icon, bonus: !!p.bonus, left: left(p) }))
         };
       },
       async join(name, email, matric, code) {
@@ -448,7 +450,7 @@
         const c = heldOf(db, p);
         if (!c || c.final) return { ok: false, error: 'nothing_held', player: playerOut(db, p) };
         c.final = true;
-        finish(p, c);
+        finish(db, p, c);
         store(db);
         return { ok: true, claim: claimOut(c), player: playerOut(db, p) };
       },
@@ -465,7 +467,7 @@
         const prize = pick(db) || old;
         prize.given = (prize.given | 0) + 1;
         Object.assign(c, { prizeId: prize.id, prizeName: prize.name, prizeIcon: prize.icon, vendorIg: prize.vendorIg || '', bonus: !!prize.bonus, via: 'wheel', final: true });
-        finish(p, c);
+        finish(db, p, c);
         store(db);
         return { ok: true, claim: claimOut(c), player: playerOut(db, p) };
       }
@@ -522,11 +524,14 @@
         const prize = db.prizes.find(x => x.id === c.prizeId);
         if (prize) prize.given = Math.max(0, (prize.given | 0) - 1);
         const p = db.players.find(x => x.id === c.playerId);
-        if (p && c.final) {
-          p.roundsUsed = Math.max(0, p.roundsUsed - 1);
-          if (c.bonus && c.round === 1) p.roundsAllowed = 1;
-        }
         db.claims = db.claims.filter(x => x.id !== id);
+        if (p && c.final) { // work their rounds out again from what they still have
+          const kept = db.claims.filter(x => x.playerId === p.id && x.final);
+          const used = kept.reduce((m, x) => Math.max(m, x.round), 0);
+          const last = kept.find(x => x.round === used);
+          p.roundsUsed = used;
+          p.roundsAllowed = used === 0 ? 1 : (last && last.bonus ? used + 1 : used);
+        }
         store(db);
       },
       wipeEmails: () => wedAdmin.wipeEmails(),

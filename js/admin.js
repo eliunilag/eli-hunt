@@ -215,7 +215,7 @@
       <div class="hq-line">
         <button type="button" class="hq-icon" data-act="pick" aria-label="Change the picture for ${esc(p.name)}" aria-expanded="${openPicker === p.id}">${H.iconSVG(p.icon, '')}</button>
         <input class="hq-name" data-f="name" value="${esc(p.name)}" maxlength="40" aria-label="Prize name">
-        <button type="button" class="hq-bonus" data-act="bonus" aria-pressed="${!!p.bonus}" title="A bonus prize gives the winner one more round">${p.bonus ? '★ Bonus round' : '☆ Bonus round'}</button>
+        <button type="button" class="hq-bonus" data-act="bonus" aria-pressed="${!!p.bonus}" title="${ev === 'thu' ? 'A bonus prize gives another go, until they get a real gift' : 'A bonus prize gives the winner one more round'}">${p.bonus ? '★ Bonus round' : '☆ Bonus round'}</button>
       </div>
       <div class="hq-picker" ${openPicker === p.id ? '' : 'hidden'}>${picks}</div>
       <div class="hq-line">
@@ -499,7 +499,7 @@
       <li class="${c.delivered ? 'done' : ''}" data-id="${esc(c.id)}">
         <span class="log-icon">${H.iconSVG(c.icon, '')}</span>
         <span class="w-main">
-          <b>${esc(c.name)}${c.final === false ? '<span class="w-tag w-wait">still choosing</span>' : ''}${c.via === 'wheel' ? '<span class="w-tag w-wheel">spun the wheel</span>' : ''}${c.bonus ? '<span class="w-tag">bonus</span>' : ''}${c.round > 1 ? '<span class="w-tag">round 2</span>' : ''}</b>
+          <b>${esc(c.name)}${c.final === false ? '<span class="w-tag w-wait">still choosing</span>' : ''}${c.via === 'wheel' ? '<span class="w-tag w-wheel">spun the wheel</span>' : ''}${c.bonus ? '<span class="w-tag">bonus</span>' : ''}${c.round > 1 ? `<span class="w-tag">round ${c.round | 0}</span>` : ''}</b>
           <small>${esc(c.prize)}${c.vendorIg ? ` · @${esc(c.vendorIg)}` : ''} · ${esc(H.fmtDayTime(c.at))}</small>
           ${c.matric || c.email ? `<small>${c.matric ? `Matric <b class="w-matric">${esc(c.matric)}</b>` : ''}${c.matric && c.email ? ' · ' : ''}${esc(c.email)}</small>` : ''}
         </span>

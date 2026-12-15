@@ -44,6 +44,8 @@
   const now = () => Date.now() + skew;
   const token = () => localStorage.getItem(TOKEN_KEY) || '';
   const roundsLeft = () => (player ? Math.max(0, player.roundsAllowed - player.roundsUsed) : 0);
+  // real (non-bonus) gifts still in the sack? While there are, a sticker always earns another go.
+  const realLeft = () => !status || status.sack.some(s => !s.bonus && s.left > 0);
   const finals = () => (player ? player.claims.filter(c => c.final) : []);
   // this round's parcel, opened but not yet kept or spun
   const held = () => (player ? player.claims.find(c => c.round === player.roundsUsed + 1 && !c.final) : null);
@@ -292,7 +294,7 @@
     gift.className = 'gift idle';
     gift.disabled = false;
     $('#giftTo').textContent = player.name;
-    $('#boxEyebrow').textContent = player.roundsUsed ? '★ Bonus round' : 'A parcel with your name on it';
+    $('#boxEyebrow').textContent = player.roundsUsed > 1 ? '★ Another bonus round!' : player.roundsUsed ? '★ Bonus round' : 'A parcel with your name on it';
     $('#boxTitle').textContent = player.roundsUsed ? `One more for you, ${player.name}!` : `A parcel for ${player.name}!`;
     $('#tapHint').hidden = false;
     $('#popGift').className = 'pop-gift';
@@ -359,7 +361,7 @@
           ${final ? `<p class="ticket-code">Claim code <b>${esc(c.code)}</b></p>` : `<p class="ticket-note">${esc(note)}</p>`}
           <img class="ticket-seal" src="assets/gallery/stamp.svg" alt="">
         </div>
-        ${final ? `<div class="rubber-stamp${c.bonus ? ' is-bonus' : ''}">${c.bonus ? '★ Bonus round!' : 'No take-backs!'}</div>` : ''}
+        ${final ? `<div class="rubber-stamp${c.bonus ? ' is-bonus' : ''}">${c.bonus ? '★ Bonus gift!' : 'No take-backs!'}</div>` : ''}
       </article>`;
   }
 
@@ -371,10 +373,12 @@
     const canSpin = phase() === 'open' && c.via === 'box' && others;
     $('#tryBtn').hidden = !canSpin;
     $('#keepBtn').textContent = canSpin ? 'I love it, it’s mine ✓' : 'Keep it, it’s mine ✓';
+    const real = realLeft();
     let n = canSpin
-      ? `Not feeling it? You get one spin on the wheel. Your ${c.prize} goes back in the sack, and whatever you land on is yours. No take-backs!`
+      ? `Not feeling it? You get one spin on the wheel. Your ${c.prize} goes back in the sack, and whatever you land on is yours${real ? ' (land on a bonus gift and you get another go)' : ''}. No take-backs!`
       : `${c.prize} is all yours!`;
-    if (c.bonus && c.round === 1) n = `★ ${c.prize} is a bonus gift: keep it and you get another go!` + (canSpin ? ' Or try your one spin on the wheel.' : '');
+    if (c.bonus && real) n = `★ ${c.prize} is a bonus gift: keep it and you get another go!` + (canSpin ? ' Or try your one spin on the wheel.' : '');
+    else if (c.bonus) n = `${c.prize} is all yours! The other gifts have all found homes, so this one’s your final gift.`;
     $('#spinsNote').textContent = n;
     show('result');
   }

@@ -527,7 +527,7 @@ language sql stable security definer set search_path = public as $$
     'blockWed', s.block_wed,
     'giftsLeft', coalesce((select sum(greatest(qty - given, 0)) from elimas_prizes where active), 0),
     'sack', coalesce((
-      select json_agg(json_build_object('id', id, 'name', name, 'icon', icon, 'left', greatest(qty - given, 0)) order by sort, created_at)
+      select json_agg(json_build_object('id', id, 'name', name, 'icon', icon, 'bonus', bonus, 'left', greatest(qty - given, 0)) order by sort, created_at)
       from elimas_prizes where active), '[]'::json)
   )
   from elimas_settings s where s.id = 1;
@@ -630,14 +630,21 @@ begin
   return json_build_object('ok', true, 'claim', elimas_claim_json(v_claim), 'player', elimas_player_json(v_player));
 end $$;
 
--- after a claim becomes final: count the round, and a bonus gift in round 1 earns exactly one more
+-- are there real (non-bonus) gifts left in Thursday's sack?
+create or replace function elimas_real_left() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from elimas_prizes where active and not bonus and qty > given);
+$$;
+
+-- after a claim becomes final: count the round. A bonus gift (sticker) earns another go,
+-- every time, until they get a real gift. Once the real gifts are gone a sticker is final.
 create or replace function elimas_finish(p_player uuid, c elimas_claims) returns elimas_players
 language plpgsql volatile security definer set search_path = public as $$
 declare v_player elimas_players;
 begin
   update elimas_players
   set rounds_used = c.round,
-      rounds_allowed = case when c.bonus and c.round = 1 then 2 else rounds_allowed end
+      rounds_allowed = case when c.bonus and elimas_real_left() then c.round + 1 else c.round end
   where id = p_player
   returning * into v_player;
   return v_player;
@@ -706,21 +713,28 @@ begin
     'backupCode', s.backup_code, 'backupOn', s.backup_on);
 end $$;
 
+-- Undo a claim: the prize goes back in the sack, and the guest's rounds are worked out again
+-- from what they still have (last one a sticker → they get a go; nothing left → a fresh go)
 create or replace function elimas_admin_cancel_claim(p_id uuid) returns void
 language plpgsql volatile security definer set search_path = public as $$
-declare c elimas_claims;
+declare
+  c elimas_claims;
+  v_used int;
+  v_last_bonus boolean;
 begin
   if not is_admin() then raise exception 'Not allowed'; end if;
   select * into c from elimas_claims where id = p_id;
   if not found then return; end if;
   update elimas_prizes set given = greatest(given - 1, 0) where id = c.prize_id;
+  delete from elimas_claims where id = p_id;
   if c.final then
+    v_used := coalesce((select max(round) from elimas_claims where player_id = c.player_id and final), 0);
+    select bonus into v_last_bonus from elimas_claims where player_id = c.player_id and final and round = v_used;
     update elimas_players
-    set rounds_used = greatest(rounds_used - 1, 0),
-        rounds_allowed = case when c.bonus and c.round = 1 then 1 else rounds_allowed end
+    set rounds_used = v_used,
+        rounds_allowed = case when v_used = 0 then 1 when coalesce(v_last_bonus, false) then v_used + 1 else v_used end
     where id = c.player_id;
   end if;
-  delete from elimas_claims where id = p_id;
 end $$;
 
 create or replace function elimas_admin_reset() returns void
@@ -743,6 +757,7 @@ revoke execute on function elimas_player_json(elimas_players) from public, anon,
 revoke execute on function elimas_pick() from public, anon, authenticated;
 revoke execute on function elimas_new_code() from public, anon, authenticated;
 revoke execute on function elimas_finish(uuid, elimas_claims) from public, anon, authenticated;
+revoke execute on function elimas_real_left() from public, anon, authenticated;
 grant execute on function elimas_status() to anon, authenticated;
 grant execute on function elimas_join(text, text, text, text) to anon, authenticated;
 grant execute on function elimas_me(uuid) to anon, authenticated;
