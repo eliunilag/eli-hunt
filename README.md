@@ -1,6 +1,6 @@
 # ELiMAS Scavenger Hunt
 
-Santa Augies has hidden ELi ornaments all over her village. Players find 3 ornaments, follow ELi (and friends) to keep each one, then unlock her sack and win a gift with a claim code.
+Santa Augies has hidden ELi ornaments all over her gingerbread house. Players find 3 ornaments, follow ELi (and friends) to keep each one, then unlock her sack and win a gift with a claim code.
 
 - **Live:** https://eli-hunt.eliunilag.com
 - **Elf HQ (excos only):** https://eli-hunt.eliunilag.com/admin
@@ -85,12 +85,12 @@ The Events page on eliunilag.com reads ELi's shared Google Calendar. Add two eve
    - Location: `Online`
    - Description (the last line becomes the pink button):
      ```
-     Santa Augies has hidden ELi ornaments all over her village. Find 3, unlock her sack and win a gift!
+     Santa Augies has hidden ELi ornaments all over her gingerbread house. Find 3, unlock her sack and win a gift!
      Register: https://eli-hunt.eliunilag.com
      ```
 2. **ELiMAS (in person)**
    - Title: `[Hangout] ELiMAS`
-   - Thu 17 Dec 2026, from 2:00pm
+   - Thu 17 Dec 2026, from 5:00pm
    - Location: `Engineering Quadrangle` (update when the venue is final)
 
 If the Events page still shows sample events like "Workshop night", its calendar link isn't connected yet. `EVENTS_ICS_URL` in the website's Vercel settings needs the calendar's **secret address in iCal format**.

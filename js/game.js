@@ -793,7 +793,7 @@
   /* =========================================================
      6. Closed / empty / not yet
      ========================================================= */
-  const THURSDAY = 'Come to the <b>physical treasure hunt</b> at ELiMAS: Thursday 17 December, 2pm, Engineering Quadrangle.';
+  const THURSDAY = 'Come to the <b>physical treasure hunt</b> at ELiMAS: Thursday 17 December, 5pm, Engineering Quadrangle.';
   function showInfo(kind) {
     const hasCard = player && player.claims && player.claims.length;
     const set = (eyebrow, title, lead) => {
