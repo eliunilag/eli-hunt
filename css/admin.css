@@ -152,6 +152,119 @@
 /* ---------- danger ---------- */
 .hq-danger-card { background: #FFF5F5; }
 
+/* ---------- Wednesday / Thursday switch ---------- */
+body:not(.ev-thu) [data-ev="thu"],
+body.ev-thu [data-ev="wed"] { display: none !important; }
+.hq-event {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 14px;
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+}
+.hq-ev {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.hq-ev[aria-selected="true"] { background: var(--pine); color: var(--white); }
+.ev-thu .hq-ev[aria-selected="true"] { background: var(--raspberry); }
+.hq-ev:focus-visible { outline: 3px dashed var(--purple); outline-offset: 2px; }
+.hq-evname { margin: 4px 0 0; font-weight: 700; opacity: .75; }
+.ev-thu .hq-card h1.display { color: var(--raspberry); }
+
+/* ---------- Thursday: venue code ---------- */
+.hq-venue-card { background: var(--blush); }
+.hq-codenow {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 18px;
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+}
+.hq-codenow .hq-label { margin: 0 0 4px; }
+.hq-bigcode { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 40px; letter-spacing: .18em; line-height: 1.1; }
+.hq-codenow small { font-size: 13px; opacity: .7; }
+.hq-mini { margin: 22px 0 4px; font-size: 16px; }
+.hq-small { font-size: 13px; }
+.hq-backup { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hq-backup .hq-input { width: 180px; font-family: ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.hq-backup.is-on .hq-input { border-color: var(--red); background: #FFF5F5; }
+.hq-block { width: 100%; max-width: 420px; height: 44px; }
+.w-tag.w-wait { background: var(--gold-soft); }
+.w-tag.w-wheel { background: var(--peri); }
+
+/* ---------- Thursday: the venue screen ---------- */
+.venue {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 2vh 3vw;
+  background: radial-gradient(circle at 50% 30%, #2A8457, var(--pine) 60%, #154D31);
+  color: var(--white);
+  text-align: center;
+  overflow: auto;
+}
+.venue[hidden] { display: none; }
+body.venue-on { overflow: hidden; }
+.venue-inner { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
+.venue-kicker { margin: 0; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: clamp(12px, 1.8vh, 18px); color: var(--gold-soft); }
+.venue-title { margin: 0; font-family: var(--display, inherit); font-size: clamp(24px, 5.2vh, 56px); line-height: 1.05; }
+.venue-qr {
+  width: min(52vh, 80vw);
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--white);
+  border: 5px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 8px 8px 0 var(--ink);
+  overflow: hidden;
+}
+.venue-qr svg { display: block; width: 100%; height: 100%; }
+.venue-or { margin: .6vh 0 0; font-size: clamp(13px, 2vh, 20px); }
+.venue-or b { color: var(--gold-soft); }
+.venue-code {
+  margin: 0;
+  padding: .4vh 3vh;
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 700;
+  font-size: clamp(40px, 11vh, 120px);
+  letter-spacing: .2em;
+  line-height: 1.15;
+  color: var(--ink);
+  background: var(--gold-soft);
+  border: 5px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.venue-code.fresh { animation: codeIn .7s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes codeIn { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+.venue-backup { margin: 0; font-size: clamp(14px, 2.2vh, 22px); }
+.venue-backup b { font-family: ui-monospace, Consolas, monospace; letter-spacing: .14em; color: var(--gold-soft); }
+.venue-next { margin: .4vh 0 0; font-size: clamp(12px, 1.8vh, 17px); opacity: .85; }
+.venue-close {
+  position: fixed; top: 12px; right: 12px;
+  padding: 8px 14px;
+  border: 2px solid var(--white);
+  border-radius: 999px;
+  background: rgba(0,0,0,.25);
+  color: var(--white);
+  font: inherit; font-weight: 700; font-size: 13px;
+  cursor: pointer;
+  opacity: .55;
+}
+.venue-close:hover, .venue-close:focus-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .venue-code.fresh { animation: none; } }
+
 @media (max-width: 700px) {
   .hq-times { grid-template-columns: 1fr; }
   .hq-winners li { grid-template-columns: 38px minmax(0, 1fr) auto; }

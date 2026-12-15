@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ELiMAS 2026 · Santa Augies' gift table</title>
+<meta name="description" content="At ELiMAS? Scan the code, sign Santa Augies' guestbook and unwrap a gift with your name on it.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#C8202F">
+<link rel="icon" href="assets/gallery/stamp.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/hunt.css">
+<link rel="stylesheet" href="css/elimas.css">
+</head>
+<body class="night">
+
+<div class="decor" aria-hidden="true">
+  <svg class="bg-wave" viewBox="0 0 1440 800" preserveAspectRatio="none"><path d="M-80,640 C220,520 460,720 760,600 C1060,480 1220,560 1540,400" fill="none" stroke="#90A8ED" stroke-opacity=".28" stroke-width="110" stroke-linecap="round"/></svg>
+  <svg class="doodle d1"><use href="#sym-holly"/></svg>
+  <svg class="doodle d2" style="color:#F1F333"><use href="#sym-sparkle"/></svg>
+  <svg class="doodle d3"><use href="#sym-candy"/></svg>
+  <svg class="doodle d4" style="color:#7340EA"><use href="#sym-bauble"/></svg>
+  <svg class="doodle d5" style="color:#90A8ED"><use href="#sym-flake"/></svg>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="elimas" id="brandLink" aria-label="ELiMAS gift table home">
+    <img src="assets/gallery/logo-horizontal.svg" alt="Engineering Ladies Initiative">
+    <span class="brand-badge">ELiMAS</span>
+  </a>
+  <div class="top-actions">
+    <span class="sack-count" id="sackCount" hidden></span>
+    <button class="icon-btn" id="soundBtn" aria-label="Turn sound off" aria-pressed="false">
+      <svg class="ico-on" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="ico-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<p class="practice-flag" id="practiceFlag" hidden>Practice mode · saved on this device only</p>
+
+<main>
+
+  <!-- ===== 1. Welcome ===== -->
+  <section class="screen active" id="screen-welcome" aria-labelledby="welcomeTitle">
+    <div class="night-grid">
+      <div class="welcome-copy">
+        <p class="eyebrow">ELiMAS 2026 · At the venue</p>
+        <h1 class="display hero" id="welcomeTitle">Merry <span class="hl">ELiMAS!</span></h1>
+        <p class="lead">Santa Augies has a parcel with your name on it. Sign her guestbook, tap the box to unwrap it, and pick up your gift at the <b>gift table</b>.</p>
+
+        <div class="hunt-status" id="huntStatus" aria-live="polite">
+          <span class="status-dot"></span>
+          <span class="status-text" id="statusText">Checking the gift table…</span>
+        </div>
+
+        <div class="venue-code" id="codeBox" hidden>
+          <label class="code-label" for="codeInput">Code from the ELiMAS screen</label>
+          <input id="codeInput" class="code-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-describedby="codeHelp">
+          <p class="code-help" id="codeHelp">Scan the QR code on the screen at ELiMAS, or type the code under it.</p>
+        </div>
+        <p class="code-ok" id="codeOk" hidden><span>✓</span> You're at ELiMAS. Come on in!</p>
+        <p class="form-msg" id="welcomeMsg" role="alert"></p>
+
+        <div class="actions left">
+          <button class="btn btn-big" id="enterBtn">Come on in →</button>
+        </div>
+        <p class="not-you" id="notYou" hidden>Signed in as <b id="meName"></b>. <button type="button" class="link-btn" id="notYouBtn">Not you?</button></p>
+      </div>
+      <div class="night-side">
+        <div class="santa-slot night-santa" id="nightSanta"></div>
+        <p class="bubble night-bubble">Ho ho ho! One parcel each, darling. A sticker gets you another go!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2. Guestbook ===== -->
+  <section class="screen" id="screen-name" aria-labelledby="nameTitle">
+    <div class="name-wrap">
+      <div class="screen-head center">
+        <p class="eyebrow">Santa Augies' guestbook</p>
+        <h2 class="display" id="nameTitle">Who's at the party?</h2>
+      </div>
+      <form class="letter-card" id="nameForm" autocomplete="on" novalidate>
+        <svg class="letter-holly" aria-hidden="true"><use href="#sym-holly"/></svg>
+        <p class="letter-hello display">Dear Santa Augies,</p>
+        <p class="letter-line">My name is
+          <input id="nameInput" class="letter-input" maxlength="30" placeholder="name or nickname" aria-label="Your name or nickname" spellcheck="false" autocomplete="nickname">
+          and I made it to ELiMAS!</p>
+        <p class="letter-line">My UNILAG matric number is
+          <input id="matricInput" class="letter-input letter-email letter-matric" maxlength="12" placeholder="e.g. 190404012" aria-label="Your UNILAG matric number" spellcheck="false" autocomplete="off" inputmode="numeric">
+        </p>
+        <p class="letter-line">You can reach me at
+          <input id="emailInput" class="letter-input letter-email" type="email" maxlength="120" placeholder="your email" aria-label="Your email" spellcheck="false" autocomplete="email" inputmode="email">
+        </p>
+        <p class="letter-line">Please may I have my parcel?</p>
+        <p class="letter-sign">Lots of love, <span id="signName">me</span> xx</p>
+        <p class="form-msg" id="nameMsg" role="alert"></p>
+        <button class="btn" type="submit" id="nameSubmit">Sign it &amp; get my parcel →</button>
+        <p class="privacy-note">For UNILAG students at ELiMAS. Your matric number and email only make sure everyone gets one parcel, and the gift table checks your student ID. Nobody else sees them, and they're deleted after ELiMAS. If you joined Wednesday's online hunt, tonight's parcels are for others.</p>
+        <img class="wax-seal" src="assets/gallery/stamp.svg" alt="">
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== 3. The parcel ===== -->
+  <section class="screen" id="screen-box" aria-labelledby="boxTitle">
+    <div class="box-wrap">
+      <div class="screen-head center">
+        <p class="eyebrow" id="boxEyebrow">A parcel with your name on it</p>
+        <h2 class="display" id="boxTitle">A parcel for you!</h2>
+        <p class="lead">The Pink Tabler elves say it's been rattling all evening. Give it a tap and see what's inside.</p>
+      </div>
+      <div class="stage" id="stage">
+        <div class="rays" aria-hidden="true"></div>
+        <svg class="stage-spark s1" style="color:#F6D365" aria-hidden="true"><use href="#sym-sparkle"/></svg>
+        <svg class="stage-spark s2" style="color:#fff" aria-hidden="true"><use href="#sym-sparkle"/></svg>
+        <svg class="stage-spark s3" style="color:#DE3054" aria-hidden="true"><use href="#sym-sparkle"/></svg>
+        <svg class="stage-spark s4" style="color:#F1F333" aria-hidden="true"><use href="#sym-sparkle"/></svg>
+        <button class="gift idle" id="gift" aria-label="Tap the present to unwrap it">
+          <span class="gift-inner">
+            <svg class="gift-svg" viewBox="0 0 300 300" aria-hidden="true">
+              <defs>
+                <linearGradient id="gBeam" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stop-color="#FFF3B0" stop-opacity=".95"/>
+                  <stop offset="1" stop-color="#FFF3B0" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <ellipse class="gift-shadow" cx="150" cy="286" rx="112" ry="10" fill="#242423" opacity=".16"/>
+              <polygon class="gift-beams" points="74,142 226,142 320,-40 -20,-40" fill="url(#gBeam)"/>
+              <g class="gift-base">
+                <rect x="58" y="140" width="184" height="140" rx="10" fill="#C8202F" stroke="#242423" stroke-width="6"/>
+                <path d="M74,156 Q72,210 76,262" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="9" stroke-linecap="round"/>
+                <g fill="#fff" opacity=".55"><circle cx="96" cy="182" r="3.5"/><circle cx="112" cy="232" r="3"/><circle cx="196" cy="174" r="3"/><circle cx="214" cy="226" r="3.5"/><circle cx="186" cy="256" r="2.6"/><circle cx="92" cy="258" r="2.6"/></g>
+                <rect x="134" y="140" width="32" height="140" fill="#E8B431" stroke="#242423" stroke-width="5"/>
+                <path d="M144,146V274" stroke="#F6D365" stroke-width="4" stroke-linecap="round"/>
+                <ellipse class="gift-mouth" cx="150" cy="142" rx="88" ry="9" fill="#FFF3B0"/>
+              </g>
+              <g class="gift-lid">
+                <rect x="44" y="106" width="212" height="46" rx="10" fill="#DE3054" stroke="#242423" stroke-width="6"/>
+                <path d="M58,118 H120" stroke="#fff" stroke-opacity=".4" stroke-width="6" stroke-linecap="round"/>
+                <rect x="132" y="106" width="36" height="46" fill="#E8B431" stroke="#242423" stroke-width="5"/>
+                <path d="M150,106 C120,62 82,70 94,98 C100,110 128,110 150,106Z" fill="#F6D365" stroke="#242423" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M150,106 C180,62 218,70 206,98 C200,110 172,110 150,106Z" fill="#E8B431" stroke="#242423" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M144,100 C126,82 110,84 106,94 M156,100 C174,82 190,84 194,94" fill="none" stroke="#B8861B" stroke-width="4" stroke-linecap="round"/>
+                <rect x="137" y="90" width="26" height="22" rx="9" fill="#F6D365" stroke="#242423" stroke-width="5"/>
+              </g>
+            </svg>
+            <span class="gift-tag" aria-hidden="true">
+              <span class="tag-to">To: <b id="giftTo">you</b></span>
+              <span class="tag-from">From: Santa Augies x</span>
+            </span>
+          </span>
+        </button>
+        <span class="tap-hint" id="tapHint" aria-hidden="true">Tap to unwrap ✦</span>
+        <div class="pop-gift" id="popGift" aria-hidden="true">
+          <span class="pop-disc"><svg class="gift-sticker"><use href="#gift-box"/></svg></span>
+          <span class="pop-name">Surprise!</span>
+        </div>
+        <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 4. What's inside: keep it or spin ===== -->
+  <section class="screen" id="screen-result" aria-labelledby="resultTitle">
+    <div class="result-wrap">
+      <div class="screen-head center">
+        <p class="eyebrow">Special delivery</p>
+        <h2 class="display" id="resultTitle">Ta-da!</h2>
+      </div>
+      <div class="ticket-slot" id="resultTicket" aria-live="polite"></div>
+      <div class="actions">
+        <button class="btn btn-pine btn-big" id="keepBtn">I love it, it's mine ✓</button>
+        <button class="btn btn-big" id="tryBtn">Hmm… one spin on the wheel ↻</button>
+      </div>
+      <p class="spins-note" id="spinsNote"></p>
+    </div>
+  </section>
+
+  <!-- ===== 5. The wheel ===== -->
+  <section class="screen" id="screen-wheel" aria-labelledby="wheelTitle">
+    <div class="wheel-grid">
+      <div class="wheel-box">
+        <div class="wheel-pointer" id="wheelPointer" aria-hidden="true">
+          <svg viewBox="0 0 80 104">
+            <path d="M40,100 L13,44 A29,29 0 1 1 67,44 Z" fill="#C8202F" stroke="#242423" stroke-width="5" stroke-linejoin="round"/>
+            <circle cx="40" cy="33" r="11" fill="#F6D365" stroke="#242423" stroke-width="4"/>
+          </svg>
+          <svg class="pointer-holly"><use href="#sym-holly"/></svg>
+        </div>
+        <svg id="wheel" viewBox="-260 -260 520 520" role="img" aria-label="Gift wheel">
+          <circle r="250" fill="#E8B431" stroke="#242423" stroke-width="6"/>
+          <circle r="226" fill="#242423"/>
+          <g id="wheelRot"><g id="wheelSlices"></g></g>
+          <g id="wheelBulbs"></g>
+          <circle r="56" fill="#fff" stroke="#242423" stroke-width="6"/>
+          <image href="assets/gallery/stamp.svg" x="-46" y="-46" width="92" height="92"/>
+        </svg>
+      </div>
+      <div class="wheel-side">
+        <p class="eyebrow">One spin, no take-backs</p>
+        <h2 class="display" id="wheelTitle">Feeling lucky?</h2>
+        <p class="lead">Your parcel goes back in the sack. You get <strong>one spin</strong>, and whatever the pointer lands on is yours to keep. No take-backs!</p>
+        <button class="btn btn-big" id="spinBtn">Spin it, Santa! ✦</button>
+        <div class="santa-chat">
+          <div class="santa-slot chat-santa"></div>
+          <p class="bubble" id="wheelBubble" aria-live="polite">Go on, give it a proper whirl!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 6. Your gift ===== -->
+  <section class="screen" id="screen-card" aria-labelledby="cardTitle">
+    <div class="result-wrap">
+      <div class="screen-head center">
+        <p class="eyebrow" id="cardEyebrow">Santa Augies' final word</p>
+        <h2 class="display" id="cardTitle">It's a wrap!</h2>
+      </div>
+      <div class="card-tabs" id="cardTabs" role="tablist" hidden></div>
+      <div class="ticket-slot" id="cardTicket" aria-live="polite"></div>
+
+      <div class="collect-box table-box">
+        <p class="collect-title">Collect it at the gift table</p>
+        <ol>
+          <li>Show this screen at the <b>gift table</b>. Your claim code is <b class="code-chip" id="collectCode">ELM-0000</b>.</li>
+          <li>Have your <b>student ID card</b> ready. It has to match the matric number you signed in with.</li>
+        </ol>
+      </div>
+
+      <div class="follow-card" id="followCard" hidden>
+        <span class="follow-icon"><svg><use href="#sym-insta"/></svg></span>
+        <div class="follow-copy">
+          <p class="follow-title">This treat is from <b id="followHandle">@vendor</b></p>
+          <p class="follow-sub">Go show them some love and give them a follow!</p>
+        </div>
+        <a class="btn btn-small follow-btn" id="followLink" href="#" target="_blank" rel="noopener noreferrer">Follow on Instagram ↗</a>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-big btn-pine" id="againBtn" hidden>★ Bonus round! Another parcel →</button>
+        <button class="btn btn-cream" id="cardDoneBtn">Back to the start</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 7. Not now ===== -->
+  <section class="screen" id="screen-info" aria-labelledby="infoTitle">
+    <div class="done-wrap">
+      <div class="santa-slot done-santa"></div>
+      <div class="done-copy">
+        <p class="eyebrow" id="infoEyebrow">The gift table is closed</p>
+        <h2 class="display" id="infoTitle">That's a wrap for tonight!</h2>
+        <p class="lead" id="infoLead"></p>
+        <div class="actions left">
+          <button class="btn btn-pine" id="infoCard" hidden>See my gift →</button>
+          <button class="btn" id="infoBack">Back to the start</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ Santa's pop-up note ============ -->
+<div class="modal-bg" id="noteModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+    <div class="santa-slot modal-santa"></div>
+    <p class="eyebrow">A note from Santa Augies</p>
+    <h2 class="display" id="noteTitle">Hello!</h2>
+    <p id="noteText"></p>
+    <button class="btn btn-big" id="noteBtn">Okay, Santa! →</button>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/sprite.js"></script>
+<script src="js/common.js"></script>
+<script src="js/db.js"></script>
+<script src="js/elimas.js"></script>
+</body>
+</html>

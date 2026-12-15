@@ -54,9 +54,14 @@
   <div id="dash" hidden>
 
     <section class="hq-card hq-top">
+      <div class="hq-event" role="tablist" aria-label="Which day">
+        <button type="button" role="tab" class="hq-ev" data-go="wed" aria-selected="true">Wed · Online hunt</button>
+        <button type="button" role="tab" class="hq-ev" data-go="thu" aria-selected="false">Thu · ELiMAS night</button>
+      </div>
       <div class="hq-top-row">
         <div>
           <h1 class="display">Elf HQ</h1>
+          <p class="hq-evname"><span data-ev="wed">Wednesday’s online scavenger hunt</span><span data-ev="thu">Thursday’s ELiMAS night · gift table</span></p>
           <p class="hq-phase" id="phasePill"><i></i><span id="phaseText">…</span></p>
         </div>
         <div class="hq-refresh">
@@ -69,9 +74,10 @@
 
     <!-- hunt times -->
     <section class="hq-card" aria-labelledby="hTimes">
-      <h2 class="hq-sub" id="hTimes">Hunt times</h2>
+      <h2 class="hq-sub" id="hTimes"><span data-ev="wed">Hunt times</span><span data-ev="thu">Gift table times</span></h2>
       <p class="hq-help">Times are Lagos time. Players can only sign up and play between these two times.
-        For the exco test, set "Opens" to a few minutes from now, then put it back afterwards.</p>
+        For the exco test, set "Opens" to a few minutes from now, then put it back afterwards.
+        <span data-ev="thu">Thursday’s times are separate from Wednesday’s.</span></p>
       <div class="hq-times">
         <label class="hq-field"><span class="hq-label">Opens</span><input class="hq-input" id="opensAt" type="datetime-local"></label>
         <label class="hq-field"><span class="hq-label">Closes</span><input class="hq-input" id="closesAt" type="datetime-local"></label>
@@ -81,6 +87,46 @@
         <button class="btn btn-small btn-danger" id="forceBtn">Close the hunt now</button>
       </div>
       <p class="hq-flash" id="timesMsg" role="status"></p>
+    </section>
+
+    <!-- Thursday: the venue code -->
+    <section class="hq-card hq-venue-card" aria-labelledby="hVenue" data-ev="thu">
+      <h2 class="hq-sub" id="hVenue">Venue code</h2>
+      <p class="hq-help">Guests need this code to sign in, so only people at ELiMAS can play. It changes every
+        <b>10 minutes</b> (the one before still works, so nobody gets caught at the changeover).
+        Open the <b>venue screen</b> on the laptop at the gift table: it shows the QR code, the code under it, and keeps the screen awake.</p>
+      <div class="hq-codenow">
+        <div>
+          <span class="hq-label">Code right now</span>
+          <b class="hq-bigcode" id="codeNow">·····</b>
+          <small id="codeNext"></small>
+        </div>
+        <button class="btn btn-pine" id="venueBtn">Open venue screen ⛶</button>
+      </div>
+
+      <h3 class="hq-mini">Backup code (if the laptop dies)</h3>
+      <p class="hq-help">A fixed code an exco can read out or write on a card. Leave it off unless you need it: anyone who hears it can sign in from anywhere.</p>
+      <div class="hq-line hq-backup">
+        <input class="hq-input" id="backupCode" maxlength="12" placeholder="e.g. HOLLY" autocomplete="off" aria-label="Backup code">
+        <button type="button" class="hq-toggle" id="backupToggle" aria-pressed="true">Off</button>
+        <button type="button" class="btn btn-small btn-cream" id="saveBackup">Save</button>
+      </div>
+
+      <h3 class="hq-mini">Wednesday players</h3>
+      <label class="hq-field">
+        <span class="hq-label">Who from Wednesday’s online hunt is turned away tonight?</span>
+        <select class="hq-select hq-block" id="blockWed">
+          <option value="signed_in">Everyone who signed in on Wednesday</option>
+          <option value="winners">Only Wednesday’s winners</option>
+          <option value="none">Nobody: everyone can play</option>
+        </select>
+      </label>
+
+      <div class="hq-actions">
+        <button type="button" class="btn btn-small btn-danger" id="newCodes">New codes now</button>
+      </div>
+      <p class="hq-help hq-small">“New codes now” changes the code straight away and the old one stops working. Use it if the code got shared outside the venue.</p>
+      <p class="hq-flash" id="venueMsg" role="status"></p>
     </section>
 
     <!-- prizes -->
@@ -96,7 +142,7 @@
     </section>
 
     <!-- follow tasks -->
-    <section class="hq-card" aria-labelledby="hTasks">
+    <section class="hq-card" aria-labelledby="hTasks" data-ev="wed">
       <h2 class="hq-sub" id="hTasks">Follow tasks</h2>
       <p class="hq-help">Each ornament a player finds asks them to follow one of these before they keep it.
         Every player gets them in a different order. Add vendors here too.</p>
@@ -108,9 +154,13 @@
     <!-- winners -->
     <section class="hq-card" aria-labelledby="hWinners">
       <h2 class="hq-sub" id="hWinners">Winners</h2>
-      <p class="hq-help">When a winner messages you, find their claim code here, check the name matches their card,
+      <p class="hq-help" data-ev="wed">When a winner messages you, find their claim code here, check the name matches their card,
         and at pick-up check their <b>student ID card</b> shows the same matric number. Tick <b>Delivered</b> once they have their gift. <b>Undo</b> cancels a claim, puts the prize back in the
         sack and gives the player their round back.</p>
+      <p class="hq-help" data-ev="thu">At the gift table: type the claim code from the guest’s phone, check the name matches and their
+        <b>student ID card</b> shows the same matric number, hand over the gift and tick <b>Delivered</b>.
+        <b>Still choosing</b> means they’ve opened the box but haven’t kept it or spun yet: don’t hand that one over.
+        <b>Undo</b> cancels a claim and puts the prize back in the sack.</p>
       <div class="hq-toolbar">
         <input class="hq-input hq-search" id="search" type="search" placeholder="Search a code or name, e.g. ELM-7K2P" aria-label="Search winners">
         <label class="hq-check"><input type="checkbox" id="onlyPending"> Not delivered yet</label>
@@ -121,12 +171,14 @@
 
     <!-- danger zone -->
     <section class="hq-card hq-danger-card" aria-labelledby="hDanger">
-      <h2 class="hq-sub" id="hDanger">After the hunt</h2>
-      <p class="hq-help"><b>Delete emails &amp; matric numbers</b> once every gift has gone out. Names, codes and prizes stay so you can still check claims.
-        <b>Reset everything</b> deletes every player and claim and refills the sack. Use it after the exco test, not after the real hunt.</p>
+      <h2 class="hq-sub" id="hDanger">After the event</h2>
+      <p class="hq-help"><b>Delete emails &amp; matric numbers</b> clears them for <b>both days</b>, so only use it after Thursday, once every gift has gone out.
+        Names, codes and prizes stay so you can still check claims.</p>
+      <p class="hq-help" data-ev="wed"><b>Reset Wednesday</b> deletes every Wednesday player and claim and refills Wednesday’s sack. Thursday isn’t touched. Use it after the exco test, not after the real hunt.</p>
+      <p class="hq-help" data-ev="thu"><b>Reset Thursday</b> deletes every Thursday guest and claim and refills Thursday’s sack. Wednesday isn’t touched. Use it on Thursday morning after the exco test.</p>
       <div class="hq-actions">
         <button class="btn btn-small btn-danger" id="wipeBtn">Delete emails &amp; matric numbers</button>
-        <button class="btn btn-small btn-danger" id="resetBtn">Reset everything</button>
+        <button class="btn btn-small btn-danger" id="resetBtn"><span data-ev="wed">Reset Wednesday</span><span data-ev="thu">Reset Thursday</span></button>
       </div>
       <p class="hq-flash" id="dangerMsg" role="status"></p>
     </section>
@@ -134,10 +186,25 @@
   </div>
 </main>
 
+<!-- ===== Thursday venue screen (full window on the gift-table laptop) ===== -->
+<div class="venue" id="venue" hidden>
+  <div class="venue-inner">
+    <p class="venue-kicker">ELiMAS ’26 · Santa Augies’ gift table</p>
+    <h2 class="venue-title">Scan for your ELiMAS gift!</h2>
+    <div class="venue-qr" id="venueQR" role="img" aria-label="QR code to the ELiMAS gift page"></div>
+    <p class="venue-or">or go to <b id="venueURL">eli-hunt.eliunilag.com/elimas</b> and type</p>
+    <p class="venue-code" id="venueCode">·····</p>
+    <p class="venue-backup" id="venueBackup" hidden></p>
+    <p class="venue-next"><span id="venueCount">New code in 10:00</span> · <span id="venueAwake">Screen kept awake</span></p>
+  </div>
+  <button class="venue-close" id="venueClose" aria-label="Close the venue screen">✕ Close</button>
+</div>
+
 <script src="js/config.js"></script>
 <script src="js/sprite.js"></script>
 <script src="js/common.js"></script>
 <script src="js/db.js"></script>
+<script src="js/vendor/qrcode.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

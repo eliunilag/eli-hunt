@@ -5,10 +5,19 @@
    ========================================================= */
 (() => {
   'use strict';
-  const H = window.Hunt, DB = window.HuntDB, A = DB.admin;
+  const H = window.Hunt, DB = window.HuntDB;
   const { $, $$, esc } = H;
   const PRACTICE = DB.mode === 'practice';
   const REFRESH_MS = PRACTICE ? 5000 : 20000;
+
+  // two events, same page: Wednesday's online hunt and Thursday's ELiMAS night
+  const ADMINS = { wed: DB.admin, thu: DB.elimas.admin };
+  const EV_KEY = 'eli-hq-event';
+  const THU_FROM = new Date('2026-12-16T20:00:00+01:00').getTime(); // after the Wednesday hunt, open on Thursday
+  let ev = sessionStorage.getItem(EV_KEY) || (location.hash === '#thu' || Date.now() >= THU_FROM ? 'thu' : 'wed');
+  if (!ADMINS[ev]) ev = 'wed';
+  let A = ADMINS[ev];
+  const THU = () => ev === 'thu';
 
   let data = null;           // last load()
   let timesDirty = false;    // don't overwrite the time boxes while someone is typing
@@ -61,6 +70,7 @@
 
   /* ---------- sign in / out ---------- */
   function showLogin(msg) {
+    closeVenue();
     $('#dash').hidden = true;
     $('#loginCard').hidden = false;
     $('#logoutBtn').hidden = true;
@@ -101,17 +111,22 @@
 
   /* ---------- load + paint ---------- */
   async function refresh(full) {
+    const want = ev;
+    let got;
     try {
-      data = await A.load();
+      got = await A.load();
     } catch (err) {
       if (!needsLogin(err)) $('#updated').textContent = 'Couldn’t refresh: ' + nice(err);
       return;
     }
+    if (want !== ev) return; // they switched day while this was loading
+    data = got;
     paintTop();
     paintTimes();
     const busy = el => el.contains(document.activeElement) || pending.size > 0;
     if (full || !busy($('#prizeRows'))) paintPrizes(); else paintMeters();
-    if (full || !busy($('#taskRows'))) paintTasks();
+    if (!THU() && (full || !busy($('#taskRows')))) paintTasks();
+    if (THU()) { paintThursday(); refreshCode(); }
     paintWinners();
     $('#updated').textContent = 'Updated ' + H.fmtWhen(new Date().toISOString(), { hour: 'numeric', minute: '2-digit', second: '2-digit' });
   }
@@ -128,18 +143,23 @@
     const active = data.prizes.filter(p => p.active);
     const giftsLeft = active.reduce((n, p) => n + left(p), 0);
     const delivered = data.claims.filter(c => c.delivered).length;
-    const people = new Set(data.claims.map(c => c.name)).size;
-    $('#stats').innerHTML = [
+    const done = data.claims.filter(c => c.final !== false);
+    const choosing = data.claims.length - done.length;
+    const people = new Set(done.map(c => c.name)).size;
+    const chips = [
       ['pink', `${data.players} signed in`],
       ['', `${people} won something`],
-      ['gold', `${data.claims.length} gifts given`],
+      ['gold', `${done.length} gifts given`],
       ['', `${giftsLeft} left in the sack`],
       ['pine', `${delivered} delivered`]
-    ].map(([c, t]) => `<span class="hq-chip ${c}">${esc(t)}</span>`).join('');
+    ];
+    if (THU() && choosing) chips.splice(3, 0, ['', `${choosing} still choosing`]);
+    $('#stats').innerHTML = chips.map(([c, t]) => `<span class="hq-chip ${c}">${esc(t)}</span>`).join('');
 
     const f = $('#forceBtn');
+    const what = THU() ? 'the gift table' : 'the hunt';
     if (!f.classList.contains('confirm')) {
-      f.textContent = s.forceClosed ? 'Reopen the hunt' : 'Close the hunt now';
+      f.textContent = s.forceClosed ? `Reopen ${what}` : `Close ${what} now`;
       f.className = 'btn btn-small ' + (s.forceClosed ? 'btn-pine' : 'btn-danger');
     }
   }
@@ -479,12 +499,12 @@
       <li class="${c.delivered ? 'done' : ''}" data-id="${esc(c.id)}">
         <span class="log-icon">${H.iconSVG(c.icon, '')}</span>
         <span class="w-main">
-          <b>${esc(c.name)}${c.bonus ? '<span class="w-tag">bonus</span>' : ''}${c.round > 1 ? '<span class="w-tag">round 2</span>' : ''}</b>
+          <b>${esc(c.name)}${c.final === false ? '<span class="w-tag w-wait">still choosing</span>' : ''}${c.via === 'wheel' ? '<span class="w-tag w-wheel">spun the wheel</span>' : ''}${c.bonus ? '<span class="w-tag">bonus</span>' : ''}${c.round > 1 ? '<span class="w-tag">round 2</span>' : ''}</b>
           <small>${esc(c.prize)}${c.vendorIg ? ` · @${esc(c.vendorIg)}` : ''} · ${esc(H.fmtDayTime(c.at))}</small>
           ${c.matric || c.email ? `<small>${c.matric ? `Matric <b class="w-matric">${esc(c.matric)}</b>` : ''}${c.matric && c.email ? ' · ' : ''}${esc(c.email)}</small>` : ''}
         </span>
         <span class="w-code">${esc(c.code)}</span>
-        <label class="hq-check"><input type="checkbox" data-act="delivered" ${c.delivered ? 'checked' : ''}> Delivered</label>
+        <label class="hq-check"><input type="checkbox" data-act="delivered" ${c.delivered ? 'checked' : ''} ${c.final === false && !c.delivered ? 'disabled title="Still choosing: wait until they keep it or spin"' : ''}> Delivered</label>
         <button type="button" class="log-undo w-del" data-act="undo">Undo</button>
       </li>`).join('');
   }
@@ -524,42 +544,230 @@
   $('#csvBtn').addEventListener('click', () => {
     if (!data) return;
     const head = ['Code', 'Name', 'Matric', 'Email', 'Prize', 'Vendor', 'Round', 'Bonus', 'Delivered', 'Won at (Lagos)'];
-    const lines = data.claims.slice().reverse().map(c => [
-      c.code, c.name, c.matric, c.email, c.prize, c.vendorIg ? '@' + c.vendorIg : '', c.round, c.bonus ? 'yes' : '', c.delivered ? 'yes' : '',
-      H.fmtWhen(c.at, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-    ].map(csvCell).join(','));
+    if (THU()) head.push('How', 'Status');
+    const lines = data.claims.slice().reverse().map(c => {
+      const row = [
+        c.code, c.name, c.matric, c.email, c.prize, c.vendorIg ? '@' + c.vendorIg : '', c.round, c.bonus ? 'yes' : '', c.delivered ? 'yes' : '',
+        H.fmtWhen(c.at, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      ];
+      if (THU()) row.push(c.via === 'wheel' ? 'wheel' : 'box', c.final === false ? 'still choosing' : 'final');
+      return row.map(csvCell).join(',');
+    });
     const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `elimas-winners-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `elimas-${THU() ? 'thursday' : 'wednesday'}-winners-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
 
   /* ---------- after the hunt ---------- */
   $('#wipeBtn').addEventListener('click', async e => {
-    if (!confirmTap(e.currentTarget, 'Sure? Tap again to delete them')) return;
+    if (!confirmTap(e.currentTarget, 'Both days! Tap again to delete them')) return;
     try {
       await A.wipeEmails();
-      flash($('#dangerMsg'), 'All player emails and matric numbers deleted. Names and claim codes are kept.', true);
+      flash($('#dangerMsg'), 'All emails and matric numbers deleted, for Wednesday and Thursday. Names and claim codes are kept.', true);
       await refresh(true);
     } catch (err) { if (!needsLogin(err)) flash($('#dangerMsg'), nice(err)); }
   });
   $('#resetBtn').addEventListener('click', async e => {
-    if (!confirmTap(e.currentTarget, 'Really? Every player and claim goes. Tap again')) return;
+    const day = THU() ? 'Thursday' : 'Wednesday';
+    if (!confirmTap(e.currentTarget, `Really? Every ${day} player and claim goes. Tap again`)) return;
     try {
       await A.resetAll();
-      flash($('#dangerMsg'), 'Reset. No players, no claims, and the sack is full again.', true);
+      flash($('#dangerMsg'), `${day} reset. No players, no claims, and ${day}’s sack is full again.`, true);
       await refresh(true);
     } catch (err) { if (!needsLogin(err)) flash($('#dangerMsg'), nice(err)); }
   });
   $('#refreshBtn').addEventListener('click', () => refresh(true));
+
+  /* =========================================================
+     Thursday: venue code, backup code, Wednesday rule
+     ========================================================= */
+  const T = ADMINS.thu;
+  let venue = { code: '', changesAt: 0, skew: 0, backupCode: '', backupOn: false };
+  let fetchingCode = false, lastCodeFetch = 0;
+  const codeOf = v => String(v || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
+  const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const codeLeft = () => venue.changesAt - (Date.now() + venue.skew);
+
+  async function refreshCode() {
+    if (fetchingCode) return;
+    fetchingCode = true;
+    lastCodeFetch = Date.now();
+    try {
+      const v = await T.venueCode();
+      venue = { code: v.code || '', changesAt: Number(v.changesAt), skew: Number(v.serverNow) - Date.now(), backupCode: v.backupCode || '', backupOn: !!v.backupOn };
+      paintCode();
+    } catch (err) {
+      if (!needsLogin(err)) $('#codeNext').textContent = 'Couldn’t get the code: ' + nice(err);
+    } finally { fetchingCode = false; }
+  }
+  function paintCode() {
+    $('#codeNow').textContent = venue.code || '·····';
+    $('#codeNext').textContent = venue.code ? `Changes in ${mmss(codeLeft())}` : '';
+    if (venueOpen) paintVenue();
+  }
+  // every second: countdown, and fetch the new code right after it changes
+  setInterval(() => {
+    if (!THU() || !venue.code) return;
+    const ms = codeLeft();
+    $('#codeNext').textContent = `Changes in ${mmss(ms)}`;
+    if (venueOpen) $('#venueCount').textContent = `New code in ${mmss(ms)}`;
+    if (ms <= -800 && Date.now() - lastCodeFetch > 4000) refreshCode();
+  }, 1000);
+
+  let backupDirty = false;
+  function paintThursday() {
+    const s = data.settings;
+    const box = $('#backupCode');
+    if (!backupDirty && document.activeElement !== box) box.value = s.backupCode || '';
+    paintBackupToggle(!!s.backupOn);
+    const sel = $('#blockWed');
+    if (document.activeElement !== sel) sel.value = s.blockWed || 'signed_in';
+  }
+  function paintBackupToggle(on) {
+    const t = $('#backupToggle');
+    t.setAttribute('aria-pressed', String(!on));
+    t.textContent = on ? 'On' : 'Off';
+    t.closest('.hq-backup').classList.toggle('is-on', on);
+  }
+  $('#backupCode').addEventListener('input', e => {
+    e.target.value = codeOf(e.target.value);
+    backupDirty = true;
+  });
+  async function saveBackup(on) {
+    const msg = $('#venueMsg'), code = codeOf($('#backupCode').value);
+    if (on && code.length < 4) { flash(msg, 'Type a backup code of at least 4 letters or numbers first.'); return; }
+    try {
+      await T.saveSettings({ backupCode: code, backupOn: on });
+      data.settings.backupCode = code; data.settings.backupOn = on;
+      backupDirty = false;
+      paintBackupToggle(on);
+      flash(msg, on ? `Backup code ${code} is ON. Anyone with it can sign in, so switch it off when the laptop is back.` : (code ? 'Saved. The backup code is off.' : 'Saved.'), true);
+      refreshCode();
+    } catch (err) { if (!needsLogin(err)) flash(msg, nice(err)); }
+  }
+  $('#backupToggle').addEventListener('click', () => saveBackup(!data.settings.backupOn));
+  $('#saveBackup').addEventListener('click', () => saveBackup(!!data.settings.backupOn));
+  $('#blockWed').addEventListener('change', async e => {
+    const v = e.target.value, msg = $('#venueMsg');
+    try {
+      await T.saveSettings({ blockWed: v });
+      data.settings.blockWed = v;
+      flash(msg, {
+        signed_in: 'Saved. Anyone who signed in on Wednesday is turned away tonight.',
+        winners: 'Saved. Only Wednesday’s winners are turned away tonight.',
+        none: 'Saved. Everyone can play tonight, Wednesday players too.'
+      }[v], true);
+    } catch (err) { if (!needsLogin(err)) flash(msg, nice(err)); }
+  });
+  $('#newCodes').addEventListener('click', async e => {
+    if (!confirmTap(e.currentTarget, 'The current code stops working. Tap again')) return;
+    try {
+      await T.newSecret();
+      await refreshCode();
+      flash($('#venueMsg'), `New code: ${venue.code}. The venue screen updates by itself.`, true);
+    } catch (err) { if (!needsLogin(err)) flash($('#venueMsg'), nice(err)); }
+  });
+
+  /* ---------- the venue screen ---------- */
+  let venueOpen = false, wakeLock = null, shownQR = '';
+  function playURL(code) {
+    const u = new URL(location.pathname.endsWith('.html') ? 'elimas.html' : 'elimas', location.href);
+    u.search = '?c=' + encodeURIComponent(code);
+    u.hash = '';
+    return u;
+  }
+  function qrSVG(text) {
+    const q = window.qrcode(0, 'M');
+    q.addData(text);
+    q.make();
+    const n = q.getModuleCount(), pad = 4, size = n + pad * 2;
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + pad},${r + pad}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#242423"/></svg>`;
+  }
+  function paintVenue() {
+    if (!venue.code) return;
+    const u = playURL(venue.code);
+    if (shownQR !== u.href) {
+      $('#venueQR').innerHTML = qrSVG(u.href);
+      shownQR = u.href;
+      const codeEl = $('#venueCode');
+      codeEl.textContent = venue.code;
+      codeEl.classList.remove('fresh'); void codeEl.offsetWidth; codeEl.classList.add('fresh');
+    }
+    $('#venueURL').textContent = u.host + u.pathname;
+    const b = $('#venueBackup');
+    b.hidden = !(venue.backupOn && venue.backupCode);
+    b.innerHTML = b.hidden ? '' : `Backup code: <b>${esc(venue.backupCode)}</b>`;
+    $('#venueCount').textContent = `New code in ${mmss(codeLeft())}`;
+  }
+  async function keepAwake() {
+    if (wakeLock || !('wakeLock' in navigator)) return paintAwake();
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; paintAwake(); });
+    } catch (e) { wakeLock = null; }
+    paintAwake();
+  }
+  function paintAwake() {
+    $('#venueAwake').textContent = wakeLock ? 'Screen kept awake' : 'Set the laptop to never sleep';
+  }
+  async function openVenue() {
+    venueOpen = true;
+    $('#venue').hidden = false;
+    document.body.classList.add('venue-on');
+    try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch (e) { /* split screen is fine */ }
+    keepAwake();
+    await refreshCode();
+    paintVenue();
+  }
+  function closeVenue() {
+    if (!venueOpen) return;
+    venueOpen = false;
+    $('#venue').hidden = true;
+    document.body.classList.remove('venue-on');
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  $('#venueBtn').addEventListener('click', openVenue);
+  $('#venueClose').addEventListener('click', closeVenue);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && venueOpen && !document.fullscreenElement) closeVenue(); });
+  document.addEventListener('visibilitychange', () => {
+    if (venueOpen && !document.hidden) { keepAwake(); refreshCode(); refresh(false); }
+  });
+
+  /* ---------- switching day ---------- */
+  function paintEvent() {
+    document.body.classList.toggle('ev-thu', THU());
+    $$('.hq-ev').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === ev)));
+    document.title = `Elf HQ · ${THU() ? 'Thursday ELiMAS night' : 'Wednesday online hunt'}`;
+  }
+  $('.hq-event').addEventListener('click', e => {
+    const b = e.target.closest('.hq-ev');
+    if (!b || b.dataset.go === ev) return;
+    if (pending.size) { flash($('#prizeMsg'), 'Still saving. Switch again in a second.'); return; }
+    ev = b.dataset.go;
+    A = ADMINS[ev];
+    sessionStorage.setItem(EV_KEY, ev);
+    data = null; timesDirty = false; openPicker = null; backupDirty = false;
+    $('#prizeRows').innerHTML = '';
+    $('#winners').innerHTML = '';
+    $('#stats').innerHTML = '';
+    $('#search').value = '';
+    ['#timesMsg', '#prizeMsg', '#taskMsg', '#dangerMsg', '#venueMsg'].forEach(id => flash($(id), ''));
+    paintEvent();
+    refresh(true);
+  });
 
   /* ---------- go ---------- */
   async function boot() {
     H.buildLights($('#lights'));
     window.addEventListener('resize', () => H.buildLights($('#lights')));
     $('#practiceBanner').hidden = !PRACTICE;
+    paintEvent();
     const s = await A.session();
     if (s) await showDash(PRACTICE ? '' : s.email);
     else showLogin();

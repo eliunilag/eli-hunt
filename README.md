@@ -5,6 +5,7 @@ Santa Augies has hidden ELi ornaments all over her gingerbread house. Players fi
 - **Live:** https://eli-hunt.eliunilag.com
 - **Elf HQ (excos only):** https://eli-hunt.eliunilag.com/admin
 - **When:** Wednesday 16 December 2026, 5pm to 8pm (Lagos time)
+- **Thursday at ELiMAS:** https://eli-hunt.eliunilag.com/elimas (see [Thursday](#thursday-elimas-night-at-the-venue))
 
 It is a plain HTML/CSS/JS site with no build step. The data lives in Supabase (free tier).
 
@@ -100,7 +101,7 @@ If the Events page still shows sample events like "Workshop night", its calendar
 ### Tuesday: exco test
 1. Sign in to `/admin`. Under **Hunt times**, set **Opens** to a few minutes from now and save.
 2. Everyone plays on their phones. Try a name or email that's already taken, a sticker → bonus round, saving and sharing the card, and **Undo** and **Delivered** in Elf HQ.
-3. Afterwards: **Reset everything** (clears players and claims, refills the sack). Then put **Opens/Closes** back to Wed 16 Dec, 5pm to 8pm. Check the prize numbers.
+3. Afterwards: **Reset Wednesday** (clears players and claims, refills the sack). Then put **Opens/Closes** back to Wed 16 Dec, 5pm to 8pm. Check the prize numbers.
 
 ### Wednesday: live
 - Elf HQ refreshes itself every 20 seconds. **Close the hunt now** stops play instantly if anything goes wrong. **Reopen** follows the times again.
@@ -110,7 +111,33 @@ If the Events page still shows sample events like "Workshop night", its calendar
 - Winners post their card in the community group and message an exco. Search their **claim code** in Elf HQ, check the name matches, then tick **Delivered** when it's handed over.
 - **Download CSV** for a record.
 - At pick-up, check the winner's **student ID card** shows the matric number listed next to their claim.
-- When every gift is out: **Delete emails & matric numbers**.
+- Don't use **Delete emails & matric numbers** or **Reset Wednesday** yet: Thursday checks Wednesday's list.
+
+## Thursday: ELiMAS night (at the venue)
+
+- **Guests:** https://eli-hunt.eliunilag.com/elimas · Thu 17 Dec, 5pm to 7pm
+- **Elf HQ:** the same `/admin` page and logins. Switch to **Thu · ELiMAS night** at the top.
+
+How it goes: a guest scans the QR code on the gift-table laptop, signs in (name, matric number, email), taps the box and gets a gift straight away. They can **keep it**, or **spin the wheel once**: the box gift goes back in the sack and whatever the wheel lands on is final. A **sticker** in the first round earns exactly one more go. They show their card at the gift table.
+
+| Piece | What it does |
+|---|---|
+| `elimas.html` + `js/elimas.js` + `css/elimas.css` | Thursday's page |
+| `js/vendor/qrcode.js` | Draws the QR code on the venue screen (MIT licence, no network calls) |
+| `elimas_*` tables and functions in `setup.sql` | Thursday's own times, prizes, guests and claims |
+
+**The venue code:** guests need a 5-character code to sign in, so only people in the room can play. It changes every 10 minutes and the one before still works. In Elf HQ → Thursday → **Open venue screen** on the laptop at the gift table: QR code, the code in big letters, a countdown, and it keeps the screen awake. It works in split screen next to the excos' wheel. **Backup code:** if the laptop dies, type a fixed code in Elf HQ and switch it **On**. Switch it off again afterwards, because anyone who hears it can sign in from anywhere. **New codes now** kills the current code if it gets shared outside.
+
+**Wednesday players:** by default anyone who **signed in** on Wednesday is turned away on Thursday, matched by email or matric number. Elf HQ can change that to **only Wednesday's winners** or **nobody**.
+
+**At the gift table:** type the claim code from the guest's phone into Winners, check the name and their **student ID** matric number, hand it over and tick **Delivered**. **Still choosing** means they haven't kept it or spun yet, so don't hand that one over.
+
+### Thursday checklist
+1. Before going live, the whole `setup.sql` is run again in Supabase (adds the Thursday tables; nothing on Wednesday changes).
+2. Wed daytime: switch Elf HQ to Thursday, set **Opens** to a few minutes from now, open the venue screen and test on phones. Then **Reset Thursday** and put the times back to Thu 17 Dec, 5pm to 7pm. Reset Thursday never touches Wednesday.
+3. Thu morning: check Thursday's prize numbers and times. Charge the laptop and set it to never sleep.
+4. Thu 5pm: open the venue screen. **Close the gift table now** stops it any time.
+5. After Thursday, once every gift is out: **Delete emails & matric numbers** (this clears both days).
 
 ### Good to know
 - Following is on trust: the game opens the follow link but can't check that someone followed.
