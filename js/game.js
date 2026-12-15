@@ -13,6 +13,12 @@
 
   const TOKEN_KEY = 'eli-hunt-token';
   const PROGRESS_KEY = 'eli-hunt-progress';
+  // Soft "one player per phone": once someone on this phone has unwrapped a gift,
+  // the phone only lets that same person back in. Kept on the phone only.
+  const LOCK_KEY = 'eli-hunt-played';
+  const EMAIL_KEY = 'eli-hunt-email';
+  const MATRIC_RE = /^\d{9}$/; // UNILAG matric numbers, e.g. 190404012
+  const normMatric = v => String(v || '').replace(/\D/g, '');
   const POLL_MS = DB.mode === 'live' ? 15000 : 5000;
 
   /* ---------- copy ---------- */
@@ -58,6 +64,20 @@
     try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ }
   }
   function clearProgress() { progress = null; localStorage.removeItem(PROGRESS_KEY); }
+
+  function getLock() { try { return JSON.parse(localStorage.getItem(LOCK_KEY)); } catch (e) { return null; } }
+  function setLock() {
+    if (!player) return;
+    try { localStorage.setItem(LOCK_KEY, JSON.stringify({ name: player.name, email: localStorage.getItem(EMAIL_KEY) || '' })); } catch (e) { /* ignore */ }
+  }
+  // the player was removed on the server (e.g. Elf HQ reset): free the phone again
+  function forgetPlayer() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LOCK_KEY);
+    localStorage.removeItem(EMAIL_KEY);
+    clearProgress();
+    player = null;
+  }
 
   /* ---------- screens ---------- */
   const SCREENS = ['welcome', 'name', 'hunt', 'sack', 'card', 'info'];
@@ -151,6 +171,8 @@
     const canPlay = player && roundsLeft() > 0;
     $('#notYou').hidden = !player;
     if (player) $('#meName').textContent = player.name;
+    // once this phone has won something, it stays with that player
+    $('#notYouBtn').hidden = !!getLock();
     btn.disabled = false;
     hint.hidden = false;
 
@@ -254,7 +276,9 @@
   }
 
   $('#notYouBtn').addEventListener('click', () => {
+    if (getLock()) return;
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(EMAIL_KEY);
     clearProgress();
     player = null;
     renderWelcome();
@@ -263,9 +287,10 @@
   /* =========================================================
      2. Guestbook: name + email
      ========================================================= */
-  const nameInput = $('#nameInput'), emailInput = $('#emailInput');
+  const nameInput = $('#nameInput'), emailInput = $('#emailInput'), matricInput = $('#matricInput');
   nameInput.addEventListener('input', () => { $('#signName').textContent = nameInput.value.trim() || 'me'; $('#nameMsg').textContent = ''; });
   emailInput.addEventListener('input', () => { $('#nameMsg').textContent = ''; });
+  matricInput.addEventListener('input', () => { $('#nameMsg').textContent = ''; });
 
   function nameError(msg, input) {
     $('#nameMsg').textContent = msg;
@@ -280,14 +305,20 @@
     e.preventDefault();
     const name = nameInput.value.trim().replace(/\s+/g, ' ');
     const email = emailInput.value.trim();
+    const matric = normMatric(matricInput.value);
     if (name.length < 2) return nameError('Santa Augies can’t deliver to a blank label! Pop your name or nickname in.', nameInput);
+    if (!MATRIC_RE.test(matric)) return nameError('Your UNILAG matric number should be 9 digits, like 190404012.', matricInput);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return nameError('That email doesn’t look quite right. Check for typos?', emailInput);
+    const lock = getLock();
+    if (lock && lock.email && lock.email !== email.toLowerCase()) {
+      return nameError(`This phone has already been on the hunt as ${lock.name}. It’s one go per person, elf!`, null);
+    }
 
     const btn = $('#nameSubmit');
     btn.disabled = true;
     btn.textContent = 'Checking the guestbook…';
     let res;
-    try { res = await DB.join(name, email); } catch (err) { res = { ok: false, error: 'network' }; }
+    try { res = await DB.join(name, email, matric); } catch (err) { res = { ok: false, error: 'network' }; }
     btn.disabled = false;
     btn.textContent = 'Sign it & start hunting →';
 
@@ -295,8 +326,10 @@
       const msgs = {
         bad_name: ['Your name needs to be 2 to 30 letters long.', nameInput],
         bad_email: ['That email doesn’t look quite right. Check for typos?', emailInput],
+        bad_matric: ['Your UNILAG matric number should be 9 digits, like 190404012.', matricInput],
         name_taken: [`Ooh, someone’s already signed as “${name}”! Add an initial or try a nickname.`, nameInput],
-        email_used: ['That email has already been on the hunt. If it’s yours, use the same name you signed with to see your card.', emailInput],
+        matric_used: ['That matric number has already been on the hunt. If it’s yours, use the same name and email you signed with to see your card.', matricInput],
+        email_used: ['That email has already been on the hunt. If it’s yours, use the same name and matric number you signed with to see your card.', emailInput],
         closed: ['The hunt isn’t open right now. Check the times on the front door!', null],
         network: ['The elves dropped the connection. Check your internet and try again.', null]
       };
@@ -304,7 +337,9 @@
       return nameError(msg, input);
     }
     localStorage.setItem(TOKEN_KEY, res.player.token);
+    localStorage.setItem(EMAIL_KEY, email.toLowerCase());
     player = res.player;
+    if (player.claims.length) setLock();
     if (res.returning) {
       Sound.chime();
       if (roundsLeft() > 0 && phase() === 'open') return startRound();
@@ -638,9 +673,10 @@
       if (res.error === 'no_rounds') return showCard();
       if (res.error === 'empty') return showInfo('empty');
       if (res.error === 'closed') return showInfo('closed');
-      return note('Hmm…', 'Santa Augies couldn’t find your name in the guestbook. Head back to the door and sign in again.', () => { localStorage.removeItem(TOKEN_KEY); player = null; show('welcome'); });
+      return note('Hmm…', 'Santa Augies couldn’t find your name in the guestbook. Head back to the door and sign in again.', () => { forgetPlayer(); show('welcome'); });
     }
     player = res.player;
+    setLock();
     clearProgress();
     gift.classList.add('burst');
     Sound.pop();
@@ -809,8 +845,21 @@
     else if (!$('#rulesModal').hidden) closeRules();
   });
 
-  /* ---------- "just found" ticker ---------- */
-  let tickerI = 0, tickerTimer = 0;
+  /* ---------- "who's on the hunt" ticker ----------
+     Names only: what someone won stays between them and Santa. */
+  const TICK_CLAIM = [
+    w => `<b>${w}</b> just claimed a gift from Santa Augies’ sack!`,
+    w => `<b>${w}</b> found all ${NEEDED} ornaments!`,
+    w => `<b>${w}</b> just unwrapped a surprise!`
+  ];
+  const TICK_JOIN = [
+    w => `<b>${w}</b> just joined the hunt!`,
+    w => `<b>${w}</b> is on the hunt!`,
+    w => `<b>${w}</b> just knocked on Santa’s door!`
+  ];
+  // same event, same line each time it comes round
+  const lineFor = (arr, r) => arr[[...String(r.who) + r.at].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % arr.length];
+  let tickerI = 0;
   function tickerTick(reset) {
     const el = $('#ticker');
     const list = (status && status.recent) || [];
@@ -818,10 +867,14 @@
     if (current !== 'hunt' || !list.length) { el.classList.remove('show'); return; }
     const r = list[tickerI % list.length];
     tickerI++;
-    el.innerHTML = `${H.iconSVG(r.icon, 'tk-icon')}<span><b>${esc(r.who)}</b> just unwrapped ${/^[aeiou]/i.test(r.prize) ? 'an' : 'a'} <b>${esc(r.prize)}</b>!</span>`;
+    const join = r.kind === 'join';
+    const icon = join
+      ? '<svg class="tk-icon" viewBox="-32 -40 64 80" aria-hidden="true"><use href="#orn-eli"/></svg>'
+      : H.iconSVG('box', 'tk-icon');
+    el.innerHTML = `${icon}<span>${lineFor(join ? TICK_JOIN : TICK_CLAIM, r)(esc(r.who))}</span>`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
-  tickerTimer = setInterval(() => tickerTick(false), 6000);
+  setInterval(() => tickerTick(false), 6000);
 
   /* ---------- boot ---------- */
   H.fillSantas();
@@ -846,8 +899,8 @@
     if (t) {
       try {
         const res = await DB.me(t);
-        if (res.ok) player = res.player;
-        else { localStorage.removeItem(TOKEN_KEY); clearProgress(); }
+        if (res.ok) { player = res.player; if (player.claims.length) setLock(); }
+        else forgetPlayer();
       } catch (e) { /* offline: try again later */ }
     }
     renderWelcome();

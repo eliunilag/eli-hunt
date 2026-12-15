@@ -468,7 +468,7 @@
     const pendingOnly = $('#onlyPending').checked;
     return data.claims.filter(c =>
       (!pendingOnly || !c.delivered) &&
-      (!q || norm(c.code).includes(q) || norm(c.name).includes(q) || norm(c.prize).includes(q)));
+      (!q || norm(c.code).includes(q) || norm(c.name).includes(q) || norm(c.prize).includes(q) || norm(c.matric).includes(q)));
   }
   function paintWinners() {
     const list = $('#winners');
@@ -481,7 +481,7 @@
         <span class="w-main">
           <b>${esc(c.name)}${c.bonus ? '<span class="w-tag">bonus</span>' : ''}${c.round > 1 ? '<span class="w-tag">round 2</span>' : ''}</b>
           <small>${esc(c.prize)}${c.vendorIg ? ` · @${esc(c.vendorIg)}` : ''} · ${esc(H.fmtDayTime(c.at))}</small>
-          ${c.email ? `<small>${esc(c.email)}</small>` : ''}
+          ${c.matric || c.email ? `<small>${c.matric ? `Matric <b class="w-matric">${esc(c.matric)}</b>` : ''}${c.matric && c.email ? ' · ' : ''}${esc(c.email)}</small>` : ''}
         </span>
         <span class="w-code">${esc(c.code)}</span>
         <label class="hq-check"><input type="checkbox" data-act="delivered" ${c.delivered ? 'checked' : ''}> Delivered</label>
@@ -523,9 +523,9 @@
   }
   $('#csvBtn').addEventListener('click', () => {
     if (!data) return;
-    const head = ['Code', 'Name', 'Email', 'Prize', 'Vendor', 'Round', 'Bonus', 'Delivered', 'Won at (Lagos)'];
+    const head = ['Code', 'Name', 'Matric', 'Email', 'Prize', 'Vendor', 'Round', 'Bonus', 'Delivered', 'Won at (Lagos)'];
     const lines = data.claims.slice().reverse().map(c => [
-      c.code, c.name, c.email, c.prize, c.vendorIg ? '@' + c.vendorIg : '', c.round, c.bonus ? 'yes' : '', c.delivered ? 'yes' : '',
+      c.code, c.name, c.matric, c.email, c.prize, c.vendorIg ? '@' + c.vendorIg : '', c.round, c.bonus ? 'yes' : '', c.delivered ? 'yes' : '',
       H.fmtWhen(c.at, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     ].map(csvCell).join(','));
     const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -538,10 +538,10 @@
 
   /* ---------- after the hunt ---------- */
   $('#wipeBtn').addEventListener('click', async e => {
-    if (!confirmTap(e.currentTarget, 'Sure? Tap again to delete emails')) return;
+    if (!confirmTap(e.currentTarget, 'Sure? Tap again to delete them')) return;
     try {
       await A.wipeEmails();
-      flash($('#dangerMsg'), 'All player emails deleted. Names and claim codes are kept.', true);
+      flash($('#dangerMsg'), 'All player emails and matric numbers deleted. Names and claim codes are kept.', true);
       await refresh(true);
     } catch (err) { if (!needsLogin(err)) flash($('#dangerMsg'), nice(err)); }
   });

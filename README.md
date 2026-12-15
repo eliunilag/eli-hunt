@@ -20,9 +20,11 @@ It is a plain HTML/CSS/JS site with no build step. The data lives in Supabase (f
 | `js/config.js` | Supabase URL + public key (empty = practice mode) |
 | `supabase/setup.sql` | Creates the tables, privacy rules and game functions |
 
-**Rules the server enforces:** names and emails are unique, everyone gets one round. A bonus prize (stickers) gives exactly one more round, and whatever comes next is final. Prizes are picked on the server, weighted by how many of each are left, so two people can never get the last of something.
+**Rules the server enforces:** the online hunt is for UNILAG students. Names, emails and matric numbers (9 digits) are all unique, and everyone gets one round. A bonus prize (stickers) gives exactly one more round, and whatever comes next is final. Prizes are picked on the server, weighted by how many of each are left, so two people can never get the last of something.
 
-**Privacy:** players can't read any table. They only call four functions (`hunt_status`, `hunt_join`, `hunt_me`, `hunt_claim`). Emails are never shown to other players or on the card. Only signed-in excos see them in Elf HQ, and **Delete all emails** removes them after the gifts are out.
+**Privacy:** players can't read any table. They only call four functions (`hunt_status`, `hunt_join`, `hunt_me`, `hunt_claim`). Emails and matric numbers are never shown to other players or on the card, and the "just joined / just claimed" ticker shows first names only, never prizes. Only signed-in excos see emails and matric numbers in Elf HQ, and **Delete emails & matric numbers** removes them after the gifts are out.
+
+**One player per phone (soft):** once someone on a phone has unwrapped a gift, that phone only lets the same person back in. It's remembered on the phone only, so clearing the browser gets round it. The real check is the student ID at pick-up.
 
 ### Practice mode
 
@@ -107,11 +109,13 @@ If the Events page still shows sample events like "Workshop night", its calendar
 ### After
 - Winners post their card in the community group and message an exco. Search their **claim code** in Elf HQ, check the name matches, then tick **Delivered** when it's handed over.
 - **Download CSV** for a record.
-- When every gift is out: **Delete all emails**.
+- At pick-up, check the winner's **student ID card** shows the matric number listed next to their claim.
+- When every gift is out: **Delete emails & matric numbers**.
 
 ### Good to know
 - Following is on trust: the game opens the follow link but can't check that someone followed.
-- Emails aren't verified, so someone could sign in more than once with made-up emails (with a different name each time). Keep an eye on odd names in **Winners**. **Undo** puts the prize back.
+- Emails and matric numbers aren't verified online, so someone could sign in more than once with made-up details. They can only collect with their own student ID, though. Keep an eye on odd names in **Winners**. **Undo** puts the prize back.
+- Changing the database: edit `supabase/setup.sql` and run the whole file again in the SQL Editor. It's safe to re-run and keeps existing players, prizes and hunt times. Run it **before** pushing site changes that depend on it.
 - Times shown everywhere are Lagos time.
 
 ## Local preview

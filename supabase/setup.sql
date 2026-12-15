@@ -46,10 +46,16 @@ create table if not exists players (
   name_key text not null unique,
   email text,
   email_key text unique,
+  matric text,
+  matric_key text unique,
   rounds_allowed int not null default 1,
   rounds_used int not null default 0,
   created_at timestamptz not null default now()
 );
+
+-- added on 15 Dec (UNILAG matric numbers); these lines update a database made before then
+alter table players add column if not exists matric text;
+alter table players add column if not exists matric_key text unique;
 
 create table if not exists claims (
   id uuid primary key default gen_random_uuid(),
@@ -139,11 +145,17 @@ language sql stable security definer set search_path = public as $$
     'sack', coalesce((
       select json_agg(json_build_object('name', name, 'icon', icon, 'left', greatest(qty - given, 0)) order by sort, created_at)
       from prizes where active), '[]'::json),
+    -- the ticker: names only, never what anyone won
     'recent', coalesce((
-      select json_agg(r) from (
-        select p.name as who, c.prize_name as prize, c.prize_icon as icon, c.created_at as at
-        from claims c join players p on p.id = c.player_id
-        order by c.created_at desc limit 8) r), '[]'::json),
+      select json_agg(json_build_object('who', r.who, 'kind', r.kind, 'at', r.at) order by r.at desc) from (
+        (select p.name as who, 'claim'::text as kind, c.created_at as at
+         from claims c join players p on p.id = c.player_id
+         order by c.created_at desc limit 8)
+        union all
+        (select p.name, 'join'::text, p.created_at
+         from players p where p.created_at > now() - interval '20 minutes'
+         order by p.created_at desc limit 8)
+      ) r), '[]'::json),
     'tasks', coalesce((
       select json_agg(json_build_object('id', id, 'platform', platform, 'handle', handle, 'url', url) order by sort)
       from follow_tasks where active), '[]'::json),
@@ -152,26 +164,32 @@ language sql stable security definer set search_path = public as $$
   from hunt_settings s where s.id = 1;
 $$;
 
-create or replace function hunt_join(p_name text, p_email text) returns json
+drop function if exists hunt_join(text, text); -- the old two-field version
+create or replace function hunt_join(p_name text, p_email text, p_matric text) returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare
   v_name text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
   v_name_key text := lower(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'));
   v_email_key text := lower(trim(coalesce(p_email, '')));
+  v_matric text := regexp_replace(coalesce(p_matric, ''), '\D', '', 'g');
   v_phase text := hunt_phase();
   v_player players;
 begin
   if length(v_name) < 2 or length(v_name) > 30 then
     return json_build_object('ok', false, 'error', 'bad_name');
   end if;
+  -- UNILAG matric numbers are 9 digits, e.g. 190404012
+  if v_matric !~ '^\d{9}$' then
+    return json_build_object('ok', false, 'error', 'bad_matric');
+  end if;
   if v_email_key !~ '^[^\s@]+@[^\s@]+\.[^\s@]{2,}$' or length(v_email_key) > 120 then
     return json_build_object('ok', false, 'error', 'bad_email');
   end if;
 
-  -- same email again: only let them back in with the same name (to see their card)
+  -- same email again: only let them back in with the same name and matric (to see their card)
   select * into v_player from players where email_key = v_email_key;
   if found then
-    if v_player.name_key = v_name_key then
+    if v_player.name_key = v_name_key and (v_player.matric_key is null or v_player.matric_key = v_matric) then
       return json_build_object('ok', true, 'returning', true, 'phase', v_phase, 'player', hunt_player_json(v_player));
     end if;
     return json_build_object('ok', false, 'error', 'email_used');
@@ -180,15 +198,24 @@ begin
   if v_phase <> 'open' then
     return json_build_object('ok', false, 'error', 'closed', 'phase', v_phase);
   end if;
+  if exists (select 1 from players where matric_key = v_matric) then
+    return json_build_object('ok', false, 'error', 'matric_used');
+  end if;
   if exists (select 1 from players where name_key = v_name_key) then
     return json_build_object('ok', false, 'error', 'name_taken');
   end if;
 
-  insert into players (name, name_key, email, email_key)
-  values (v_name, v_name_key, trim(p_email), v_email_key)
+  insert into players (name, name_key, email, email_key, matric, matric_key)
+  values (v_name, v_name_key, trim(p_email), v_email_key, v_matric, v_matric)
   returning * into v_player;
   return json_build_object('ok', true, 'returning', false, 'phase', v_phase, 'player', hunt_player_json(v_player));
 exception when unique_violation then
+  -- two people signed at the same instant: say which detail clashed
+  if exists (select 1 from players where email_key = v_email_key) then
+    return json_build_object('ok', false, 'error', 'email_used');
+  elsif exists (select 1 from players where matric_key = v_matric) then
+    return json_build_object('ok', false, 'error', 'matric_used');
+  end if;
   return json_build_object('ok', false, 'error', 'name_taken');
 end $$;
 
@@ -285,7 +312,7 @@ create or replace function admin_wipe_emails() returns void
 language plpgsql volatile security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'Not allowed'; end if;
-  update players set email = null, email_key = null where true;
+  update players set email = null, email_key = null, matric = null, matric_key = null where true;
 end $$;
 
 create or replace function admin_reset() returns void
@@ -304,7 +331,7 @@ revoke all on hunt_settings, prizes, follow_tasks, players, claims, admins from 
 -- signed-in excos reach the tables, and the admin_all rules above still check is_admin()
 grant select, insert, update, delete on hunt_settings, prizes, follow_tasks, players, claims to authenticated;
 grant execute on function hunt_status() to anon, authenticated;
-grant execute on function hunt_join(text, text) to anon, authenticated;
+grant execute on function hunt_join(text, text, text) to anon, authenticated;
 grant execute on function hunt_me(uuid) to anon, authenticated;
 grant execute on function hunt_claim(uuid) to anon, authenticated;
 grant execute on function is_admin() to authenticated;

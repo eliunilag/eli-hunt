@@ -100,6 +100,7 @@
 .letter-email:focus { border-bottom-color: var(--pine); background: var(--white); }
 .letter-email::placeholder { color: #E7A3B3; font-weight: 500; }
 .letter-email.shake { animation: shake .45s; }
+.letter-matric { width: min(210px, 70%); letter-spacing: .06em; }
 .privacy-note { margin: 12px 0 0; font-size: 13px; line-height: 1.45; opacity: .75; max-width: 36em; }
 #screen-name .letter-line { line-height: 1.75; }
 

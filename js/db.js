@@ -11,7 +11,7 @@
 
    Both modes return the same shapes:
      status()          → { phase, opensAt, closesAt, serverNow, giftsLeft, sack[], recent[], tasks[], needed }
-     join(name,email)  → { ok, returning, phase, player } | { ok:false, error }
+     join(name,email,matric) → { ok, returning, phase, player } | { ok:false, error }
      me(token)         → { ok, phase, player } | { ok:false, error }
      claim(token)      → { ok, claim, player } | { ok:false, error, player? }
      player            = { token, name, roundsAllowed, roundsUsed, claims[] }
@@ -30,6 +30,9 @@
   const nameKey = v => normName(v).toLowerCase();
   const emailKey = v => String(v || '').trim().toLowerCase();
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const matricKey = v => String(v || '').replace(/\D/g, '');
+  const MATRIC_RE = /^\d{9}$/; // UNILAG matric numbers, e.g. 190404012
+  const JOIN_TICKER_MIN = 20;  // "X just joined" shows for this many minutes
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
 
   function phaseOf(s, now = Date.now()) {
@@ -38,9 +41,10 @@
     if (now >= new Date(s.closesAt).getTime()) return 'closed';
     return 'open';
   }
-  function checkJoin(name, email) {
+  function checkJoin(name, email, matric) {
     const n = normName(name);
     if (n.length < 2 || n.length > 30) return 'bad_name';
+    if (!MATRIC_RE.test(matricKey(matric))) return 'bad_matric';
     const e = emailKey(email);
     if (!EMAIL_RE.test(e) || e.length > 120) return 'bad_email';
     return '';
@@ -117,28 +121,36 @@
           serverNow: Date.now(),
           giftsLeft: active.reduce((n, p) => n + left(p), 0),
           sack: active.map(p => ({ name: p.name, icon: p.icon, left: left(p) })),
-          recent: db.claims.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 8).map(c => ({
-            who: (byId[c.playerId] || {}).name || 'Someone', prize: c.prizeName, icon: c.prizeIcon, at: new Date(c.createdAt).toISOString()
-          })),
+          // names only, never what anyone won
+          recent: [
+            ...db.claims.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 8).map(c => ({
+              who: (byId[c.playerId] || {}).name || 'Someone', kind: 'claim', at: c.createdAt
+            })),
+            ...db.players.filter(p => p.createdAt > Date.now() - JOIN_TICKER_MIN * 60000)
+              .sort((a, b) => b.createdAt - a.createdAt).slice(0, 8)
+              .map(p => ({ who: p.name, kind: 'join', at: p.createdAt }))
+          ].sort((a, b) => b.at - a.at).map(r => Object.assign(r, { at: new Date(r.at).toISOString() })),
           tasks: db.tasks.filter(t => t.active).sort((a, b) => a.sort - b.sort).map(t => ({ id: t.id, platform: t.platform, handle: t.handle, url: t.url })),
           needed: NEEDED
         };
       },
-      async join(name, email) {
+      async join(name, email, matric) {
         await delay();
-        const bad = checkJoin(name, email);
+        const bad = checkJoin(name, email, matric);
         if (bad) return { ok: false, error: bad };
         const db = load();
         const phase = phaseOf(db.settings);
-        const ek = emailKey(email), nk = nameKey(name);
+        const ek = emailKey(email), nk = nameKey(name), mk = matricKey(matric);
         const existing = db.players.find(p => p.emailKey === ek);
         if (existing) {
-          if (existing.nameKey === nk) return { ok: true, returning: true, phase, player: playerOut(db, existing) };
+          // coming back to see their card: name and matric must match too
+          if (existing.nameKey === nk && (!existing.matricKey || existing.matricKey === mk)) return { ok: true, returning: true, phase, player: playerOut(db, existing) };
           return { ok: false, error: 'email_used' };
         }
         if (phase !== 'open') return { ok: false, error: 'closed', phase };
+        if (db.players.some(p => p.matricKey === mk)) return { ok: false, error: 'matric_used' };
         if (db.players.some(p => p.nameKey === nk)) return { ok: false, error: 'name_taken' };
-        const p = { id: uid(), token: uid(), name: normName(name), nameKey: nk, email: String(email).trim(), emailKey: ek, roundsAllowed: 1, roundsUsed: 0, createdAt: Date.now() };
+        const p = { id: uid(), token: uid(), name: normName(name), nameKey: nk, email: String(email).trim(), emailKey: ek, matric: mk, matricKey: mk, roundsAllowed: 1, roundsUsed: 0, createdAt: Date.now() };
         db.players.push(p);
         store(db);
         return { ok: true, returning: false, phase, player: playerOut(db, p) };
@@ -199,7 +211,7 @@
             const p = byId[c.playerId] || {};
             return {
               id: c.id, code: c.code, prize: c.prizeName, icon: c.prizeIcon, vendorIg: c.vendorIg, bonus: c.bonus, round: c.round,
-              delivered: c.delivered, at: new Date(c.createdAt).toISOString(), name: p.name || '(removed)', email: p.email || ''
+              delivered: c.delivered, at: new Date(c.createdAt).toISOString(), name: p.name || '(removed)', email: p.email || '', matric: p.matric || ''
             };
           })
         };
@@ -256,7 +268,7 @@
       },
       async wipeEmails() {
         const db = load();
-        db.players.forEach(p => { p.email = ''; p.emailKey = 'wiped-' + p.id; });
+        db.players.forEach(p => { p.email = ''; p.emailKey = 'wiped-' + p.id; p.matric = ''; p.matricKey = 'wiped-' + p.id; });
         store(db);
       },
       async resetAll() {
@@ -294,7 +306,7 @@
     const api = {
       mode: 'live',
       status: () => rpc('hunt_status'),
-      join: (name, email) => rpc('hunt_join', { p_name: name, p_email: email }),
+      join: (name, email, matric) => rpc('hunt_join', { p_name: name, p_email: email, p_matric: matric }),
       me: token => rpc('hunt_me', { p_token: token }),
       claim: token => rpc('hunt_claim', { p_token: token })
     };
@@ -344,7 +356,7 @@
           rest('hunt_settings?id=eq.1&select=*'),
           rest('prizes?select=*&order=sort.asc,created_at.asc'),
           rest('follow_tasks?select=*&order=sort.asc'),
-          rest('claims?select=id,code,prize_name,prize_icon,vendor_ig,bonus,round,delivered,created_at,players(name,email)&order=created_at.desc'),
+          rest('claims?select=id,code,prize_name,prize_icon,vendor_ig,bonus,round,delivered,created_at,players(name,email,matric)&order=created_at.desc'),
           rest('players?select=id')
         ]);
         const s = settings[0] || {};
@@ -355,7 +367,7 @@
           players: players.length,
           claims: claims.map(c => ({
             id: c.id, code: c.code, prize: c.prize_name, icon: c.prize_icon, vendorIg: c.vendor_ig, bonus: c.bonus, round: c.round,
-            delivered: c.delivered, at: c.created_at, name: (c.players && c.players.name) || '(removed)', email: (c.players && c.players.email) || ''
+            delivered: c.delivered, at: c.created_at, name: (c.players && c.players.name) || '(removed)', email: (c.players && c.players.email) || '', matric: (c.players && c.players.matric) || ''
           }))
         };
       },
