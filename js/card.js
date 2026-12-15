@@ -203,8 +203,11 @@
     ctx.font = `700 30px ${BODY}`;
     ctx.fillText('Post this in the ELi community group', 260, CH - 168);
     ctx.fillText('& message an exco to collect your gift!', 260, CH - 124);
-    ctx.font = `400 26px ${BODY}`; ctx.fillStyle = C.raspberry;
-    ctx.fillText('ELiMAS · Thu 17 Dec · 4:30pm · BME A5 · @eliunilag', 260, CH - 72);
+    ctx.fillStyle = C.raspberry;
+    const where = 'ELiMAS · Thu 17 Dec · 4:30pm · BME Year 5 class · @eliunilag';
+    let fs = 26;
+    do { ctx.font = `400 ${fs}px ${BODY}`; } while (ctx.measureText(where).width > CW - 260 - 40 && --fs > 16);
+    ctx.fillText(where, 260, CH - 72);
     ctx.textAlign = 'center';
 
     return cv;

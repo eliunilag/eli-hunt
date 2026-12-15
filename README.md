@@ -92,7 +92,7 @@ The Events page on eliunilag.com reads ELi's shared Google Calendar. Add two eve
 2. **ELiMAS (in person)**
    - Title: `[Hangout] ELiMAS`
    - Thu 17 Dec 2026, from 4:30pm
-   - Location: `BME A5`
+   - Location: `BME Year 5 class`
 
 If the Events page still shows sample events like "Workshop night", its calendar link isn't connected yet. `EVENTS_ICS_URL` in the website's Vercel settings needs the calendar's **secret address in iCal format**.
 
