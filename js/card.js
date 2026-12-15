@@ -204,7 +204,7 @@
     ctx.fillText('Post this in the ELi community group', 260, CH - 168);
     ctx.fillText('& message an exco to collect your gift!', 260, CH - 124);
     ctx.font = `400 26px ${BODY}`; ctx.fillStyle = C.raspberry;
-    ctx.fillText('ELiMAS · Thu 17 Dec · Engineering Quad · @eliunilag', 260, CH - 72);
+    ctx.fillText('ELiMAS · Thu 17 Dec · 4:30pm · BME A5 · @eliunilag', 260, CH - 72);
     ctx.textAlign = 'center';
 
     return cv;
