@@ -177,7 +177,7 @@
     hint.hidden = false;
 
     if (!status) {
-      text.textContent = offline ? 'Can’t reach the village. Check your internet.' : 'Checking the village…';
+      text.textContent = offline ? 'Can’t reach the gingerbread house. Check your internet.' : 'Checking the gingerbread house…';
       btn.textContent = 'Come on in →';
       return;
     }
@@ -808,8 +808,8 @@
       set('The sack is empty', 'Every gift has found a home!',
         `You were so close! All of Santa Augies’ gifts have been won. ${THURSDAY}`);
     } else if (kind === 'unknown') {
-      set('Hmm…', 'Can’t reach the village',
-        'Santa Augies’ village isn’t answering. Check your internet and try again in a moment.');
+      set('Hmm…', 'Can’t reach the gingerbread house',
+        'Santa Augies’ gingerbread house isn’t answering. Check your internet and try again in a moment.');
     } else {
       set('The hunt is closed', 'That’s a wrap for tonight!',
         `Thanks for hunting with Santa Augies! ${THURSDAY}`);
