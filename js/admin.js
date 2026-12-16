@@ -47,17 +47,19 @@
     return false;
   }
   // two taps to do anything scary
+  // keeps the button's own markup (e.g. the Wednesday/Thursday label spans) to put back afterwards
+  function disarm(btn) {
+    if (!btn.classList.contains('confirm')) return;
+    clearTimeout(btn._t);
+    btn.classList.remove('confirm');
+    btn.innerHTML = btn._label;
+  }
   function confirmTap(btn, label, ms = 4000) {
-    if (btn.classList.contains('confirm')) {
-      btn.classList.remove('confirm');
-      btn.textContent = btn.dataset.label;
-      clearTimeout(btn._t);
-      return true;
-    }
-    btn.dataset.label = btn.textContent;
+    if (btn.classList.contains('confirm')) { disarm(btn); return true; }
+    btn._label = btn.innerHTML;
     btn.classList.add('confirm');
     btn.textContent = label;
-    btn._t = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = btn.dataset.label; }, ms);
+    btn._t = setTimeout(() => disarm(btn), ms);
     return false;
   }
   function phaseOf(s) {
@@ -749,6 +751,7 @@
     const b = e.target.closest('.hq-ev');
     if (!b || b.dataset.go === ev) return;
     if (pending.size) { flash($('#prizeMsg'), 'Still saving. Switch again in a second.'); return; }
+    $$('.confirm').forEach(disarm); // a "tap again" from the other day must not carry over
     ev = b.dataset.go;
     A = ADMINS[ev];
     sessionStorage.setItem(EV_KEY, ev);
