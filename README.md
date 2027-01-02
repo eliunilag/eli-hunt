@@ -80,7 +80,7 @@ Ran online on **Wednesday 16 December 2026 from 2pm** (Lagos time), until the gi
 
 Ran at the ELiMAS venue on **Thursday 17 December 2026**, with the gift table open 5pm to 7pm.
 
-- **The venue code:** a laptop at the gift table shows a QR code and a 5-character code. Scanning fills the code in; guests can also type it. The code changes every 10 minutes (the one before still works for a short while), so only people in the room can play.
+- **The venue code:** a laptop at the gift table shows a QR code and a 5-character code. Scanning fills the code in; guests can also type it. The code changes every 10 minutes (the one before still works for a short while), so only people in the room can play. This helps restrict access to the event venue, although codes can still be shared. Organisers can invalidate a code if it is shared outside the venue or temporarily enable a backup code when necessary.
 - **Sign in** as on Wednesday. Organisers choose who from Wednesday is turned away: everyone who signed in, only Wednesday's winners (used in 2026), or nobody.
 - **Open the parcel:** the gift is reserved on the server the moment the parcel opens, so refreshing shows the same gift.
 - **Keep it or spin:** keep the gift, or put it back and spin the wheel once. The server picks the result before the wheel animates, and it's final.
@@ -160,7 +160,7 @@ flowchart TD
 - **Emails and matric numbers** are never shown to other players or on cards, and the live ticker shows names only, never prizes.
 - **Elf HQ** uses Supabase Auth with public sign-ups switched off. Only emails on the `admins` list get in.
 - **The key in `js/config.js`** is Supabase's publishable (anon) key, which is meant to be public; the database rules decide what it can do. **Never** put the service role or secret key in this repository.
-- **One player per phone** is a soft check remembered on the phone, and clearing the browser gets round it. The real check is the student ID at pick-up.
+- **One player per phone.** For the scavenger hunt, the one-player-per-phone restriction is a soft client-side check stored on the device. Clearing browser storage can bypass it, so student ID verification remains important at physical gift collection.
 - **Following is on trust:** the game opens the link but can't check that someone followed.
 - **Data retention:** all 2026 emails and matric numbers were deleted on 18 December 2026, after both days.
 
@@ -205,7 +205,9 @@ With no database settings, the site runs in **practice mode**: everything is sav
 
 1. Clone the repository.
 2. In `js/config.js`, empty both values (`supabaseUrl: ''` and `supabaseAnonKey: ''`).
-   > **Don't commit that change.** `config.js` holds the live settings, and a push to `main` with them emptied would take the live site off its database. Undo it before committing (`git checkout js/config.js`).
+   > **Don't commit that change.** `config.js` holds the live settings, and a push to `main` with them emptied would take the live site off its database. Before editing `js/config.js`, save a copy outside the repository.
+After testing, restore the original file and check that no unintended configuration changes are included in your next commit.
+Never commit an empty configuration over the live settings.
 3. Start any static server in the folder, for example `npx serve .`, and open the address it prints. Opening the HTML file directly (`file://`) won't work.
 4. The hunt is at `/`, the mystery box at `/elimas` and Elf HQ at `/admin` (use `/admin.html` if that doesn't load). Practice mode needs no login.
 
@@ -269,7 +271,8 @@ The Events page on the main website reads ELi's shared Google Calendar. To list 
 
 **Before**
 
-1. **Restore the Supabase project** if it has paused, and keep it awake in the week before: it pauses after about 7 quiet days, and opening the site counts.
+1. **Restore the Supabase project.** The Supabase project is currently paused. Supabase Free Plan projects may be automatically paused after a period of low
+database activity over seven days. Restore the project from the Supabase dashboard before using the live applications again.
 2. **Run `supabase/setup.sql` again** if the database changed, before pushing site changes that depend on it.
 3. **Update the dates, times and venue** in the page text. They're written into the HTML and JavaScript; search for "16 December", "17 December", "BME Year 5" and "4:30". The default times in `js/db.js` and `supabase/setup.sql` still say 5pm to 8pm from the original plan; update those too.
 4. **In Elf HQ,** for each day: set the times, put in the gifts and follow tasks, and choose the Wednesday-players rule. Add this year's excos to Supabase Auth and the `admins` table.
